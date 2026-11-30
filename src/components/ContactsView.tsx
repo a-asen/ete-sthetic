@@ -746,7 +746,7 @@ export function ContactsView({
         })
       }
     }
-  }, [selectOnly])
+  }, [selectOnly, contactsSortAxis, contactsSortReverse])
 
   // First mount: seed instantly from the in-memory cache, then load the
   // address books from the network and sync the active one (disk snapshot

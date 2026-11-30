@@ -1465,7 +1465,11 @@ function CalendarSelect({
     return [...starts, ...rest]
   }, [calendars, q])
 
-  useEffect(() => setActiveIdx(0), [q])
+  const updateQuery = (next: string) => {
+    setQuery(next)
+    setActiveIdx(0)
+  }
+
   useEffect(() => {
     if (open) inputRef.current?.focus()
   }, [open])
@@ -1481,7 +1485,7 @@ function CalendarSelect({
     const onDown = (e: MouseEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) {
         setOpen(false)
-        setQuery('')
+        updateQuery('')
       }
     }
     window.addEventListener('mousedown', onDown)
@@ -1491,7 +1495,7 @@ function CalendarSelect({
   const choose = (uid: string) => {
     onChange(uid)
     setOpen(false)
-    setQuery('')
+    updateQuery('')
   }
   const swatch = (c: CollectionInfo | undefined) => (
     <span
@@ -1521,7 +1525,7 @@ function CalendarSelect({
             !e.altKey
           ) {
             e.preventDefault()
-            setQuery(e.key)
+            updateQuery(e.key)
             setOpen(true)
           }
         }}
@@ -1538,7 +1542,7 @@ function CalendarSelect({
           <input
             ref={inputRef}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => updateQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'ArrowDown') {
                 e.preventDefault()
@@ -1553,7 +1557,7 @@ function CalendarSelect({
               } else if (e.key === 'Escape') {
                 e.preventDefault()
                 setOpen(false)
-                setQuery('')
+                updateQuery('')
               }
             }}
             placeholder="Search calendars…"

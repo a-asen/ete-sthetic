@@ -81,12 +81,12 @@ import { GlobalSearchModal } from './GlobalSearchModal'
 import { SettingsPopover } from './SettingsPopover'
 import { SidebarSettingsPopover } from './SidebarSettingsPopover'
 import { Hint } from './Hint'
+import { FilterPopover } from './FilterPopover'
 import {
   DEFAULT_FILTER,
-  FilterPopover,
   isFilterActive,
   type FilterSpec,
-} from './FilterPopover'
+} from '../services/taskFilter'
 import { KeybindingsModal } from './KeybindingsModal'
 import { MoveTaskPicker } from './MoveTaskPicker'
 import { SortPopover, type SortOption } from './SortPopover'
@@ -1450,7 +1450,7 @@ export function MainView({
       // items the server already tombstoned (e.g. moved/deleted on
       // another client) stay stuck in the cache — the "stale original"
       // / cross-client duplicate symptom.
-      let fromStoken = stokenByUid.get(uid)
+      let fromStoken = getTaskMemory().stokenByUid.get(uid)
       if (fromStoken === undefined) {
         try {
           const snap = await loadSnapshot(uid)
@@ -3354,6 +3354,7 @@ export function MainView({
     adjustZoom,
     focusTasks,
     syncAll,
+    fetchCollection,
   ])
 
   // The hardened move itself (used by the picker and by drag-to-list).
