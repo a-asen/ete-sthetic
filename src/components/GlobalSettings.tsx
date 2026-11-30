@@ -58,7 +58,10 @@ import {
 import { SettingsWindow } from './SettingsWindow'
 import { SettingsSection } from './SettingsSection'
 import { ModuleToggles } from './ModuleToggles'
-import { BlueprintsSettings } from './BlueprintsSettings'
+import { KeybindingsModal } from './KeybindingsModal'
+import { TasksSettings } from './settings/TasksSettings'
+import { CalendarSettings } from './settings/CalendarSettings'
+import { ContactsSettings } from './settings/ContactsSettings'
 
 // Curated accent presets (default mint first) — mirrors the tasks popover.
 const ACCENT_PRESETS = [
@@ -77,13 +80,35 @@ const SECTIONS = [
   { id: 'shared.sync', label: 'Sync' },
   { id: 'shared.modules', label: 'Modules' },
   { id: 'shared.launch', label: 'Launch' },
+  { id: 'tasks.display', label: 'Display' },
+  { id: 'tasks.lists', label: 'Lists' },
+  { id: 'tasks.navigation', label: 'Navigation' },
+  { id: 'tasks.zoom', label: 'Zoom' },
+  { id: 'tasks.sync', label: 'Sync' },
+  { id: 'tasks.row', label: 'Task row' },
+  { id: 'tasks.focus', label: 'Focus' },
+  { id: 'tasks.keybindings', label: 'Keyboard shortcuts' },
+  { id: 'tasks.window', label: 'Window' },
   { id: 'tasks.blueprints', label: 'Task Blueprints' },
+  { id: 'calendar.display', label: 'Display' },
+  { id: 'calendar.bdayCategories', label: 'Birthday categories' },
+  { id: 'calendar.timezone', label: 'Timezone' },
+  { id: 'calendar.weather', label: 'Weather' },
+  { id: 'calendar.zoom', label: 'Zoom' },
+  { id: 'calendar.sort', label: 'Sort calendars' },
+  { id: 'calendar.window', label: 'Visible hours' },
+  { id: 'calendar.popout', label: 'Pop out' },
+  { id: 'contacts.zoom', label: 'Zoom' },
+  { id: 'contacts.sync', label: 'Sync' },
+  { id: 'contacts.sort', label: 'Sort' },
+  { id: 'contacts.focus', label: 'Focus' },
+  { id: 'contacts.popout', label: 'Window' },
   { id: 'shared.account', label: 'Account' },
 ] as const
 
-// App-wide ("general") settings — appearance, which modules are enabled /
-// their order, and the account — surfaced from the top-bar gear next to the
-// sync pill rather than buried in a per-module popover. Reuses the same
+// App-wide ("general") settings — appearance, sync, modules, launch, account,
+// plus every module's view preferences — surfaced from the top-bar gear next
+// to the sync pill rather than buried in per-module popovers. Reuses the same
 // SettingsWindow + SettingsSection shell the per-module popovers use.
 export function GlobalSettings({
   onClose,
@@ -202,6 +227,7 @@ export function GlobalSettings({
 
   const [account, setAccount] = useState<AccountInfo | null>(null)
   const [signingOut, setSigningOut] = useState(false)
+  const [showKeybindings, setShowKeybindings] = useState(false)
   useEffect(() => {
     let alive = true
     getAccountInfo().then((a) => {
@@ -238,8 +264,9 @@ export function GlobalSettings({
   }
 
   return (
-    <SettingsWindow title="Settings" sections={SECTIONS} onClose={onClose}>
-      <SettingsSection id="shared.appearance" label="Appearance" forceOpen>
+    <>
+      <SettingsWindow title="Settings" sections={SECTIONS} onClose={onClose}>
+      <SettingsSection id="shared.appearance" label="Appearance" separated>
         <Row label="Theme">
           <span className="flex items-center rounded-md border border-border text-[11px] text-text-muted">
             {(['system', 'light', 'dark'] as const).map((p, i) => (
@@ -410,7 +437,7 @@ export function GlobalSettings({
         </Row>
       </SettingsSection>
 
-      <SettingsSection id="shared.sync" label="Sync" forceOpen>
+      <SettingsSection id="shared.sync" label="Sync" separated>
         <Row label="Auto-sync every">
           <select
             value={autoSyncMin}
@@ -433,9 +460,9 @@ export function GlobalSettings({
         </p>
       </SettingsSection>
 
-      <ModuleToggles forceOpen />
+      <ModuleToggles separated />
 
-      <SettingsSection id="shared.launch" label="Launch" forceOpen>
+      <SettingsSection id="shared.launch" label="Launch" separated>
         <Row label="Open on launch">
           <select
             value={launchModule}
@@ -456,9 +483,13 @@ export function GlobalSettings({
         </Row>
       </SettingsSection>
 
-      <BlueprintsSettings />
+      <TasksSettings onShowKeybindings={() => setShowKeybindings(true)} />
 
-      <SettingsSection id="shared.account" label="Account" forceOpen>
+      <CalendarSettings />
+
+      <ContactsSettings />
+
+      <SettingsSection id="shared.account" label="Account" separated>
         <div className="space-y-2 px-3 py-2 text-xs">
           {account ? (
             <>
@@ -480,6 +511,11 @@ export function GlobalSettings({
         </div>
       </SettingsSection>
     </SettingsWindow>
+
+    {showKeybindings && (
+      <KeybindingsModal onClose={() => setShowKeybindings(false)} />
+    )}
+  </>
   )
 }
 

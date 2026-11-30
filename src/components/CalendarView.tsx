@@ -39,19 +39,10 @@ import {
 import {
   fetchWeather,
   readWeatherCache,
-  readWeatherLocation,
-  readWeatherPastDays,
-  readWeatherRefresh,
-  readWeatherUnits,
   writeWeatherCache,
-  writeWeatherLocation,
-  writeWeatherPastDays,
-  writeWeatherRefresh,
-  writeWeatherUnits,
   type DailyForecast,
   type HourlyForecast,
   type WeatherLocation,
-  type WeatherUnits,
 } from '../services/weather'
 import {
   addExdate,
@@ -117,6 +108,8 @@ import { YearGrid } from './calendar/YearGrid'
 import { CalendarSidebar } from './calendar/CalendarSidebar'
 import { CalendarSettingsPopover } from './calendar/CalendarSettingsPopover'
 import { YearPickerPopover } from './calendar/YearPickerPopover'
+import { useCalendarPreferences } from '../hooks/useCalendarPreferences'
+import { MAX_END_H } from '../services/calendarPreferences'
 import { EventComposer } from './calendar/EventComposer'
 import { ConflictModal } from './calendar/ConflictModal'
 import { EventPopover } from './calendar/EventPopover'
@@ -134,51 +127,16 @@ import { ContextMenu, type ContextMenuState } from './ContextMenu'
 import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog'
 import { readTextFile, writeTextFile } from '@tauri-apps/plugin-fs'
 
-// Persisted calendar UI prefs (localStorage; survive restart).
-const WEEKNUM_KEY = 'cal.weekNumbers'
+// Persisted calendar UI prefs not yet moved to useCalendarPreferences.
 const DEFAULT_CAL_KEY = 'cal.defaultCal'
 const SIDEBAR_WIDTH_KEY = 'cal.sidebarWidth'
-const MAIN_ZOOM_KEY = 'cal.mainZoom'
-const SIDEBAR_ZOOM_KEY = 'cal.sidebarZoom'
-const HOUR_PX_KEY = 'cal.hourPx'
-const SHOW_TASKS_KEY = 'cal.showTasks'
-const CAL_SORT_KEY = 'cal.sort'
-const CAL_SORT_REV_KEY = 'cal.sortReverse'
-// Adjustable visible-hours window. `cal.dayWindowOn` is the master toggle;
-// when off the grid shows the full 00:00–24:00. The base window applies to
-// every day unless `cal.weekendWindowOn` is set, in which case Sat–Sun use
-// `cal.weekendWindow`.
-const DAY_WINDOW_ON_KEY = 'cal.dayWindowOn'
-const DAY_WINDOW_KEY = 'cal.dayWindow'
-const WEEKEND_WINDOW_ON_KEY = 'cal.weekendWindowOn'
-const WEEKEND_WINDOW_KEY = 'cal.weekendWindow'
-const SHOW_BIRTHDAYS_KEY = 'cal.showBirthdays'
-const HIDDEN_BDAY_CATS_KEY = 'cal.hiddenBdayCategories'
 const LOCKED_CALS_KEY = 'cal.lockedCalendars'
 const HIDDEN_CALS_KEY = 'cal.hiddenCalendars'
 const SHOW_DELETED_CALS_KEY = 'cal.showDeleted'
 
-// Visible-hours window: the grid shows [startH, endH]. `endH` may exceed 24
-// to extend past midnight into the next day (eg {6, 26} = 06:00 → 02:00 next
-// day); the extension amount is `endH - 24`. `startH` trims the morning.
-interface DayWindow {
-  startH: number
-  endH: number
-}
-// 30 = 06:00 the next morning — the furthest the day-end may extend.
-const MAX_END_H = 30
-const DAY_WINDOW_DEFAULT: DayWindow = { startH: 0, endH: 24 }
-const WEEKEND_WINDOW_DEFAULT: DayWindow = { startH: 0, endH: 27 }
-
 const SIDEBAR_MIN_WIDTH = 160
 const SIDEBAR_MAX_WIDTH = 420
 const SIDEBAR_DEFAULT_WIDTH = 240
-const HOUR_PX_MIN = 28
-const HOUR_PX_MAX = 96
-const HOUR_PX_DEFAULT = 44
-const ZOOM_MIN = 0.7
-const ZOOM_MAX = 1.6
-const ZOOM_DEFAULT = 1
 
 // Days in a given month (0-indexed month). Used by the year-picker jump
 // to clamp the day when the target month is shorter than the current
@@ -288,30 +246,6 @@ function readNum(key: string, fallback: number, min: number, max: number): numbe
 function writeNum(key: string, v: number): void {
   try {
     localStorage.setItem(key, String(v))
-  } catch {
-    // not fatal
-  }
-}
-
-function readWindow(key: string, fallback: DayWindow): DayWindow {
-  try {
-    const raw = localStorage.getItem(key)
-    if (!raw) return fallback
-    const parsed = JSON.parse(raw) as Partial<DayWindow>
-    const startH = Math.max(0, Math.min(23, Number(parsed.startH ?? 0)))
-    const endH = Math.max(
-      startH + 1,
-      Math.min(MAX_END_H, Number(parsed.endH ?? 24)),
-    )
-    if (!Number.isFinite(startH) || !Number.isFinite(endH)) return fallback
-    return { startH, endH }
-  } catch {
-    return fallback
-  }
-}
-function writeWindow(key: string, v: DayWindow): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(v))
   } catch {
     // not fatal
   }
@@ -445,66 +379,54 @@ export function CalendarView({
   const [view, setView] = useState<CalView>(() => m0.view)
   const [anchor, setAnchor] = useState<Date>(() => new Date(m0.anchorMs))
   const [tasks, setTasks] = useState<CalTask[]>(() => m0.tasks)
-  const [showTasks, setShowTasks] = useState<boolean>(() => {
-    const raw = localStorage.getItem(SHOW_TASKS_KEY)
-    return raw == null ? m0.showTasks : raw === '1'
-  })
-  const toggleShowTasks = useCallback(() => {
-    setShowTasks((v) => {
-      writeBool(SHOW_TASKS_KEY, !v)
-      return !v
-    })
-  }, [])
+
+  // Calendar preferences shared with the settings popover and (eventually)
+  // a global settings panel. The hook persists to localStorage, mirrors
+  // warm-cache state into calMemory, and broadcasts changes so multiple
+  // instances stay in sync.
+  const {
+    showWeekNum,
+    toggleShowWeekNum,
+    showTasks,
+    toggleShowTasks,
+    showBirthdays,
+    toggleShowBirthdays,
+    hiddenBdayCategories,
+    toggleBdayCategory,
+    weatherLocation,
+    setWeatherLocation: setWeatherLocationPref,
+    weatherUnits,
+    setWeatherUnits,
+    weatherRefreshMin,
+    setWeatherRefreshMin,
+    weatherPastDays,
+    setWeatherPastDays,
+    calMainZoom,
+    adjustCalMainZoom,
+    calSidebarZoom,
+    adjustCalSidebarZoom,
+    calHourPx,
+    adjustCalHourPx,
+    calSort,
+    setCalSort,
+    calSortReverse,
+    toggleCalSortReverse,
+    dayWindowOn,
+    toggleDayWindow,
+    dayWindow,
+    setDayWindow,
+    weekendWindowOn,
+    toggleWeekendWindow,
+    weekendWindow,
+    setWeekendWindow,
+  } = useCalendarPreferences()
+
   // Birthdays overlay (fed from the contacts module's cache or, on a
   // cold first use, directly from etebase). Off by default — opt-in to
   // keep the calendar visually unchanged for users who don't want it.
   const [birthdays, setBirthdays] = useState<CalBirthday[]>(
     () => m0.birthdays,
   )
-  const [showBirthdays, setShowBirthdays] = useState<boolean>(() => {
-    const raw = localStorage.getItem(SHOW_BIRTHDAYS_KEY)
-    return raw == null ? m0.showBirthdays : raw === '1'
-  })
-  const toggleShowBirthdays = useCallback(() => {
-    setShowBirthdays((v) => {
-      writeBool(SHOW_BIRTHDAYS_KEY, !v)
-      return !v
-    })
-  }, [])
-  const [hiddenBdayCategories, setHiddenBdayCategories] = useState<
-    Set<string>
-  >(() => {
-    if (m0.hiddenBdayCategories.size > 0) {
-      return new Set(m0.hiddenBdayCategories)
-    }
-    try {
-      const raw = localStorage.getItem(HIDDEN_BDAY_CATS_KEY)
-      if (!raw) return new Set()
-      const arr = JSON.parse(raw) as unknown
-      return Array.isArray(arr)
-        ? new Set(arr.filter((x): x is string => typeof x === 'string'))
-        : new Set()
-    } catch {
-      return new Set()
-    }
-  })
-  const toggleBdayCategory = useCallback((cat: string) => {
-    setHiddenBdayCategories((prev) => {
-      const next = new Set(prev)
-      if (next.has(cat)) next.delete(cat)
-      else next.add(cat)
-      try {
-        localStorage.setItem(
-          HIDDEN_BDAY_CATS_KEY,
-          JSON.stringify([...next]),
-        )
-      } catch {
-        // Persistence is non-fatal — the toggle still works in-session.
-      }
-      patchCalMemory({ hiddenBdayCategories: next })
-      return next
-    })
-  }, [])
 
   // ICS subscriptions — remote read-only feeds. List is persisted via
   // icsSubscriptions.ts; fetched events live in `eventsBySub` which
@@ -766,17 +688,6 @@ export function CalendarView({
   // and its source location/units live alongside in `weatherCache`
   // so a module switch (or app restart) shows the last forecast
   // immediately without waiting for a re-fetch.
-  const [weatherLocation, setWeatherLocationState] =
-    useState<WeatherLocation | null>(() => readWeatherLocation())
-  const [weatherUnits, setWeatherUnitsState] = useState<WeatherUnits>(() =>
-    readWeatherUnits(),
-  )
-  const [weatherRefreshMin, setWeatherRefreshMinState] = useState<number>(
-    () => readWeatherRefresh(),
-  )
-  const [weatherPastDays, setWeatherPastDaysState] = useState<number>(() =>
-    readWeatherPastDays(),
-  )
   const initialCache = useMemo(() => readWeatherCache(), [])
   const [weatherDaily, setWeatherDaily] = useState<DailyForecast[]>(
     () => initialCache?.daily ?? [],
@@ -789,30 +700,6 @@ export function CalendarView({
   )
   const [weatherSyncing, setWeatherSyncing] = useState(false)
   const [weatherError, setWeatherError] = useState<string | null>(null)
-  const setWeatherLocation = useCallback((loc: WeatherLocation | null) => {
-    setWeatherLocationState(loc)
-    writeWeatherLocation(loc)
-    if (loc === null) {
-      // Drop the cached forecast — it was for the old location and
-      // would surface confusing labels next render.
-      setWeatherDaily([])
-      setWeatherHourly([])
-      setWeatherFetchedAt(null)
-      writeWeatherCache(null)
-    }
-  }, [])
-  const setWeatherUnits = useCallback((u: WeatherUnits) => {
-    setWeatherUnitsState(u)
-    writeWeatherUnits(u)
-  }, [])
-  const setWeatherRefreshMin = useCallback((min: number) => {
-    setWeatherRefreshMinState(min)
-    writeWeatherRefresh(min)
-  }, [])
-  const setWeatherPastDays = useCallback((days: number) => {
-    setWeatherPastDaysState(days)
-    writeWeatherPastDays(days)
-  }, [])
 
   const refreshWeather = useCallback(async () => {
     if (!weatherLocation) return
@@ -882,21 +769,22 @@ export function CalendarView({
   // Index forecast by dayKey for O(1) lookup in the grid.
   const weatherByDay = useMemo(() => {
     const m = new Map<string, DailyForecast>()
-    for (const d of weatherDaily) m.set(d.dayKey, d)
+    if (weatherLocation) {
+      for (const d of weatherDaily) m.set(d.dayKey, d)
+    }
     return m
-  }, [weatherDaily])
+  }, [weatherDaily, weatherLocation])
   // Index hourly entries by `YYYY-MM-DD@HH`. Used by TimeGrid's
   // weather strip to look up per-hour rows. ~168 entries (7 days × 24)
   // — small enough to scan, but a Map lets the per-day-per-hour
   // render loop stay O(1) per cell.
   const weatherByHour = useMemo(() => {
     const m = new Map<string, HourlyForecast>()
-    for (const h of weatherHourly) m.set(h.key, h)
+    if (weatherLocation) {
+      for (const h of weatherHourly) m.set(h.key, h)
+    }
     return m
-  }, [weatherHourly])
-  const [showWeekNum, setShowWeekNum] = useState<boolean>(() =>
-    readBool(WEEKNUM_KEY),
-  )
+  }, [weatherHourly, weatherLocation])
   // Calendar UI sizing prefs.
   const [calSidebarWidth, setCalSidebarWidth] = useState<number>(() =>
     readNum(
@@ -907,45 +795,6 @@ export function CalendarView({
     ),
   )
   const [isResizingCalSidebar, setIsResizingCalSidebar] = useState(false)
-  const [calMainZoom, setCalMainZoomState] = useState<number>(() =>
-    readNum(MAIN_ZOOM_KEY, ZOOM_DEFAULT, ZOOM_MIN, ZOOM_MAX),
-  )
-  const [calSidebarZoom, setCalSidebarZoomState] = useState<number>(() =>
-    readNum(SIDEBAR_ZOOM_KEY, ZOOM_DEFAULT, ZOOM_MIN, ZOOM_MAX),
-  )
-  const [calHourPx, setCalHourPxState] = useState<number>(() =>
-    readNum(HOUR_PX_KEY, HOUR_PX_DEFAULT, HOUR_PX_MIN, HOUR_PX_MAX),
-  )
-  const adjustCalMainZoom = useCallback((delta: number | 'reset') => {
-    setCalMainZoomState((cur) => {
-      const next =
-        delta === 'reset'
-          ? ZOOM_DEFAULT
-          : Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, +(cur + delta).toFixed(2)))
-      writeNum(MAIN_ZOOM_KEY, next)
-      return next
-    })
-  }, [])
-  const adjustCalSidebarZoom = useCallback((delta: number | 'reset') => {
-    setCalSidebarZoomState((cur) => {
-      const next =
-        delta === 'reset'
-          ? ZOOM_DEFAULT
-          : Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, +(cur + delta).toFixed(2)))
-      writeNum(SIDEBAR_ZOOM_KEY, next)
-      return next
-    })
-  }, [])
-  const adjustCalHourPx = useCallback((delta: number | 'reset') => {
-    setCalHourPxState((cur) => {
-      const next =
-        delta === 'reset'
-          ? HOUR_PX_DEFAULT
-          : Math.max(HOUR_PX_MIN, Math.min(HOUR_PX_MAX, cur + delta))
-      writeNum(HOUR_PX_KEY, next)
-      return next
-    })
-  }, [])
   const [settingsOpen, setSettingsOpen] = useState(false)
   // Click-to-pick-year popover on the calendar title. Mirrors the
   // settings popover toggle pattern. Lets the user jump to any year
@@ -957,25 +806,19 @@ export function CalendarView({
     onLoggedOut()
   }
 
-  // Per-calendar sort.
-  type CalSort = 'original' | 'name'
-  const [calSort, setCalSortState] = useState<CalSort>(() => {
-    const v = readStr(CAL_SORT_KEY)
-    return v === 'name' ? v : 'original'
-  })
-  const [calSortReverse, setCalSortReverseState] = useState<boolean>(() =>
-    readBool(CAL_SORT_REV_KEY),
-  )
-  const setCalSort = useCallback((v: CalSort) => {
-    setCalSortState(v)
-    writeStr(CAL_SORT_KEY, v)
-  }, [])
-  const toggleCalSortReverse = useCallback(() => {
-    setCalSortReverseState((v) => {
-      writeBool(CAL_SORT_REV_KEY, !v)
-      return !v
-    })
-  }, [])
+
+  // Clearing the weather location must also drop the cached forecast so the
+  // grid doesn't keep showing stale labels for the old location. This is a
+  // runtime/cache concern, not a preference, so it stays in the view.
+  const setWeatherLocation = useCallback((loc: WeatherLocation | null) => {
+    setWeatherLocationPref(loc)
+    if (loc === null) {
+      setWeatherDaily([])
+      setWeatherHourly([])
+      setWeatherFetchedAt(null)
+      writeWeatherCache(null)
+    }
+  }, [setWeatherLocationPref])
 
   // Per-calendar in-flight sync set (drives the row spinners). The
   // existing loadingCount is a coarse total — we want per-row feedback.
@@ -992,53 +835,11 @@ export function CalendarView({
     return vals.length ? Math.max(...vals) : null
   })
 
-  // Adjustable visible-hours window. When `dayWindowOn` is off the grid shows
-  // the full day; when on, each day shows [startH, endH] — with endH past 24
-  // extending into the next day. Weekends use their own window when
-  // `weekendWindowOn` is set, otherwise the base window.
-  const [dayWindowOn, setDayWindowOnState] = useState<boolean>(() =>
-    readBool(DAY_WINDOW_ON_KEY),
-  )
-  const [dayWindow, setDayWindowState] = useState<DayWindow>(() =>
-    readWindow(DAY_WINDOW_KEY, DAY_WINDOW_DEFAULT),
-  )
-  const [weekendWindowOn, setWeekendWindowOnState] = useState<boolean>(() =>
-    readBool(WEEKEND_WINDOW_ON_KEY),
-  )
-  const [weekendWindow, setWeekendWindowState] = useState<DayWindow>(() =>
-    readWindow(WEEKEND_WINDOW_KEY, WEEKEND_WINDOW_DEFAULT),
-  )
-  const toggleDayWindow = useCallback(() => {
-    setDayWindowOnState((v) => {
-      writeBool(DAY_WINDOW_ON_KEY, !v)
-      return !v
-    })
-  }, [])
-  const setDayWindow = useCallback((v: DayWindow) => {
-    setDayWindowState(v)
-    writeWindow(DAY_WINDOW_KEY, v)
-  }, [])
-  const toggleWeekendWindow = useCallback(() => {
-    setWeekendWindowOnState((v) => {
-      writeBool(WEEKEND_WINDOW_ON_KEY, !v)
-      return !v
-    })
-  }, [])
-  const setWeekendWindow = useCallback((v: DayWindow) => {
-    setWeekendWindowState(v)
-    writeWindow(WEEKEND_WINDOW_KEY, v)
-  }, [])
   // User-chosen calendar new events default into. '' = not set → fall back
   // to the first visible calendar (resolved below).
   const [defaultCalPref, setDefaultCalPref] = useState<string>(() =>
     readStr(DEFAULT_CAL_KEY),
   )
-  const toggleWeekNum = useCallback(() => {
-    setShowWeekNum((v) => {
-      writeBool(WEEKNUM_KEY, !v)
-      return !v
-    })
-  }, [])
   const chooseDefaultCal = useCallback((uid: string) => {
     setDefaultCalPref(uid)
     writeStr(DEFAULT_CAL_KEY, uid)
@@ -3222,7 +3023,7 @@ export function CalendarView({
             {settingsOpen && (
               <CalendarSettingsPopover
                 showWeekNum={showWeekNum}
-                onToggleWeekNum={toggleWeekNum}
+                onToggleWeekNum={toggleShowWeekNum}
                 showTasks={showTasks}
                 onToggleShowTasks={toggleShowTasks}
                 showBirthdays={showBirthdays}
@@ -3239,8 +3040,8 @@ export function CalendarView({
                 weatherPastDays={weatherPastDays}
                 onSetWeatherPastDays={setWeatherPastDays}
                 weatherSyncing={weatherSyncing}
-                weatherFetchedAt={weatherFetchedAt}
-                weatherError={weatherError}
+                weatherFetchedAt={weatherLocation ? weatherFetchedAt : null}
+                weatherError={weatherLocation ? weatherError : null}
                 onRefreshWeather={() => void refreshWeather()}
                 mainZoomPct={Math.round(calMainZoom * 100)}
                 onMainZoom={adjustCalMainZoom}

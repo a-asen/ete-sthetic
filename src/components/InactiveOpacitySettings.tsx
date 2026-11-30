@@ -34,9 +34,13 @@ const ROWS: readonly RowSpec[] = [
 export function InactiveOpacitySettings({
   forceOpen = false,
   scope = 'tasks',
+  sectionId = 'shared.inactiveOpacity',
+  separated = false,
 }: {
   forceOpen?: boolean
   scope?: InactiveScope
+  sectionId?: string
+  separated?: boolean
 } = {}) {
   const defaults = INACTIVE_OPACITY_DEFAULTS[scope]
   const [values, setValues] = useState(() => ({
@@ -61,9 +65,10 @@ export function InactiveOpacitySettings({
 
   return (
     <SettingsSection
-      id="shared.inactiveOpacity"
+      id={sectionId}
       label="Inactive zone fade"
       forceOpen={forceOpen}
+      separated={separated}
     >
       {ROWS.map((row) => (
         <div

@@ -60,7 +60,11 @@ function addChild(
 // editor (name, target list, start date, recurrence, dated title + tokens,
 // and a nested subtask tree). Persists to localStorage via the blueprints
 // service; the spawn engine runs elsewhere (App on launch / tasks mount).
-export function BlueprintsSettings() {
+export function BlueprintsSettings({
+  forceOpen = true,
+}: {
+  forceOpen?: boolean
+} = {}) {
   const [list, setList] = useState<Blueprint[]>(readBlueprints)
   const [collections, setCollections] = useState<CollectionInfo[]>([])
   const [draft, setDraft] = useState<Blueprint | null>(null)
@@ -116,7 +120,11 @@ export function BlueprintsSettings() {
   }
 
   return (
-    <SettingsSection id="tasks.blueprints" label="Task Blueprints" forceOpen>
+    <SettingsSection
+      id="tasks.blueprints"
+      label="Task Blueprints"
+      forceOpen={forceOpen}
+    >
       <div className="space-y-3 px-3 py-2">
         <p className="text-[11px] text-text-faint">
           Blueprints create a fresh, day-specific task (with subtasks) into a

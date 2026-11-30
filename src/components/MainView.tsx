@@ -51,6 +51,12 @@ import {
 } from '../services/syncStatus'
 import { onCollectionChanged } from '../services/windowSync'
 import { useInactiveOpacities } from '../hooks/useInactiveOpacities'
+import { useTaskPreferences } from '../hooks/useTaskPreferences'
+import {
+  type SidebarSort,
+  type SidebarSortSpec,
+  ZOOM_STEP,
+} from '../services/taskPreferences'
 import {
   buildFolderRows,
   collectionLeafName,
@@ -117,62 +123,9 @@ interface Props {
   onPendingOpenConsumed?: () => void
 }
 
-const HIDE_COMPLETED_KEY = 'ete-sthetic.hideCompleted'
 const DETAIL_PINNED_KEY = 'ete-sthetic.detailPanelPinned'
-const SHOW_DELETED_LISTS_KEY = 'ete-sthetic.showDeletedLists'
-const SIDEBAR_SORT_KEY = 'ete-sthetic.sidebarSort'
 const TASKS_SIDEBAR_FOLDERS_COLLAPSED_KEY =
   'ete-sthetic.tasks.sidebarFolders.collapsed'
-const PHONE_PRIORITY_KEY = 'ete-sthetic.phoneFriendlyPriority'
-
-// Adaptive sync settings (all in minutes; 0 = off/manual). The active
-// list refreshes frequently; other lists much less often; switching to
-// a list kicks a background sync only if it's older than the freshness
-// window.
-const ACTIVE_SYNC_KEY = 'ete-sthetic.activeSyncMin'
-const BG_SYNC_KEY = 'ete-sthetic.bgSyncMin'
-const SWITCH_FRESH_KEY = 'ete-sthetic.switchFreshMin'
-const ACTIVE_SYNC_OPTIONS = [0, 1, 5, 15, 30, 60] as const
-const BG_SYNC_OPTIONS = [0, 30, 60, 240, 720, 1440] as const
-const SWITCH_FRESH_OPTIONS = [0, 15, 30, 60, 240] as const
-const DEFAULT_ACTIVE_SYNC_MIN = 15
-const DEFAULT_BG_SYNC_MIN = 240
-const DEFAULT_SWITCH_FRESH_MIN = 30
-
-function readIntPref(
-  key: string,
-  options: readonly number[],
-  fallback: number,
-): number {
-  try {
-    const raw = localStorage.getItem(key)
-    // Missing key => fallback. `Number(null)` is 0, which is itself a
-    // valid "manual only" option, so an unset pref would otherwise read
-    // as off instead of the intended default cadence.
-    if (raw === null) return fallback
-    const v = Number(raw)
-    return options.includes(v) ? v : fallback
-  } catch {
-    return fallback
-  }
-}
-
-function writeIntPref(key: string, n: number) {
-  try {
-    localStorage.setItem(key, String(n))
-  } catch {
-    // not fatal
-  }
-}
-
-type SidebarSort = 'name' | 'open' | 'total'
-
-interface SidebarSortSpec {
-  sort: SidebarSort
-  reverse: boolean
-}
-
-const DEFAULT_SIDEBAR_SORT: SidebarSortSpec = { sort: 'name', reverse: false }
 
 // Curated swatches for list colours — muted to fit the theme.
 const LIST_COLORS = [
@@ -274,30 +227,6 @@ const SIDEBAR_SORT_OPTIONS: Array<SortOption<SidebarSort>> = [
   },
 ]
 
-function readSidebarSort(): SidebarSortSpec {
-  try {
-    const raw = localStorage.getItem(SIDEBAR_SORT_KEY)
-    if (!raw) return DEFAULT_SIDEBAR_SORT
-    const parsed = JSON.parse(raw) as Partial<SidebarSortSpec>
-    const sort =
-      parsed.sort === 'name' ||
-      parsed.sort === 'open' ||
-      parsed.sort === 'total'
-        ? parsed.sort
-        : DEFAULT_SIDEBAR_SORT.sort
-    return { sort, reverse: parsed.reverse === true }
-  } catch {
-    return DEFAULT_SIDEBAR_SORT
-  }
-}
-
-function writeSidebarSort(v: SidebarSortSpec) {
-  try {
-    localStorage.setItem(SIDEBAR_SORT_KEY, JSON.stringify(v))
-  } catch {
-    // not fatal
-  }
-}
 const SIDEBAR_FOCUSED_WIDTH_KEY = 'ete-sthetic.sidebarFocusedWidth'
 const SIDEBAR_COLLAPSED_WIDTH_KEY = 'ete-sthetic.sidebarCollapsedWidth'
 const DETAIL_FOCUSED_WIDTH_KEY = 'ete-sthetic.detailFocusedWidth'
@@ -351,22 +280,6 @@ interface MovePayload {
   follow: boolean
 }
 
-function readHideCompleted(): boolean {
-  try {
-    return localStorage.getItem(HIDE_COMPLETED_KEY) === 'true'
-  } catch {
-    return false
-  }
-}
-
-function writeHideCompleted(value: boolean) {
-  try {
-    localStorage.setItem(HIDE_COMPLETED_KEY, value ? 'true' : 'false')
-  } catch {
-    // localStorage unavailable; not fatal.
-  }
-}
-
 function readDetailPinned(): boolean {
   try {
     return localStorage.getItem(DETAIL_PINNED_KEY) === 'true'
@@ -383,30 +296,6 @@ function writeDetailPinned(value: boolean) {
   }
 }
 
-function readShowDeletedLists(): boolean {
-  try {
-    return localStorage.getItem(SHOW_DELETED_LISTS_KEY) === 'true'
-  } catch {
-    return false
-  }
-}
-
-function writeShowDeletedLists(value: boolean) {
-  try {
-    localStorage.setItem(SHOW_DELETED_LISTS_KEY, value ? 'true' : 'false')
-  } catch {
-    // not fatal
-  }
-}
-
-function readPhonePriority(): boolean {
-  try {
-    return localStorage.getItem(PHONE_PRIORITY_KEY) === 'true'
-  } catch {
-    return false
-  }
-}
-
 // Compact relative-time formatter for the sidebar list-row "Xm" badge.
 // Differs from `formatSyncAge` (which is verbose — "Synced Xm ago" —
 // for the global pill) in that the sidebar has ~3 chars of room.
@@ -420,14 +309,6 @@ function compactSyncAge(syncedAt: number, now: number): string {
   const days = Math.floor(hours / 24)
   if (days < 365) return `${days}d`
   return `${Math.floor(days / 365)}y`
-}
-
-function writePhonePriority(value: boolean) {
-  try {
-    localStorage.setItem(PHONE_PRIORITY_KEY, value ? 'true' : 'false')
-  } catch {
-    // not fatal
-  }
 }
 
 function readSidebarWidth(key: string, fallback: number): number {
@@ -469,42 +350,8 @@ function writeDetailWidth(key: string, value: number) {
   }
 }
 
-// Per-zone zoom. Each focus zone (sidebar / tasks / details) keeps its
-// own factor so the user can size the list, the task pane and the detail
-// panel independently. Applied via the CSS `zoom` property (supported in
-// the WebKit/WebView2 runtimes Tauri uses).
-type ZoomZone = 'sidebar' | 'tasks' | 'details'
-const ZOOM_MIN = 0.6
-const ZOOM_MAX = 2
-const ZOOM_STEP = 0.1
-const ZOOM_KEY: Record<ZoomZone, string> = {
-  sidebar: 'ete-sthetic.zoom.sidebar',
-  tasks: 'ete-sthetic.zoom.tasks',
-  details: 'ete-sthetic.zoom.details',
-}
-
-function clampZoom(n: number): number {
-  if (!Number.isFinite(n)) return 1
-  return Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Math.round(n * 100) / 100))
-}
-
-function readZoom(zone: ZoomZone): number {
-  try {
-    const raw = localStorage.getItem(ZOOM_KEY[zone])
-    if (raw == null) return 1
-    return clampZoom(Number(raw))
-  } catch {
-    return 1
-  }
-}
-
-function writeZoom(zone: ZoomZone, value: number) {
-  try {
-    localStorage.setItem(ZOOM_KEY[zone], String(value))
-  } catch {
-    // not fatal
-  }
-}
+// Per-zone zoom helpers live in services/taskPreferences; MainView consumes
+// them through useTaskPreferences.
 
 export function MainView({
   onLoggedOut,
@@ -516,6 +363,7 @@ export function MainView({
   // disk reread). The state-mirror effect below keeps the cache in sync.
   const m0 = getTaskMemory()
   const inactiveOpacities = useInactiveOpacities()
+  const taskPrefs = useTaskPreferences()
   const [collections, setCollections] = useState<CollectionInfo[] | null>(
     () => m0.collections,
   )
@@ -599,31 +447,15 @@ export function MainView({
   // Warm memory counts as already-hydrated — the disk pass below bails
   // out and we render instantly from the cache.
   const [hydrated, setHydrated] = useState<boolean>(() => m0.warmed)
-  const [activeSyncMin, setActiveSyncMinState] = useState(() =>
-    readIntPref(ACTIVE_SYNC_KEY, ACTIVE_SYNC_OPTIONS, DEFAULT_ACTIVE_SYNC_MIN),
-  )
-  const [bgSyncMin, setBgSyncMinState] = useState(() =>
-    readIntPref(BG_SYNC_KEY, BG_SYNC_OPTIONS, DEFAULT_BG_SYNC_MIN),
-  )
-  const [switchFreshMin, setSwitchFreshMinState] = useState(() =>
-    readIntPref(
-      SWITCH_FRESH_KEY,
-      SWITCH_FRESH_OPTIONS,
-      DEFAULT_SWITCH_FRESH_MIN,
-    ),
-  )
-  const setActiveSyncMin = useCallback((n: number) => {
-    setActiveSyncMinState(n)
-    writeIntPref(ACTIVE_SYNC_KEY, n)
-  }, [])
-  const setBgSyncMin = useCallback((n: number) => {
-    setBgSyncMinState(n)
-    writeIntPref(BG_SYNC_KEY, n)
-  }, [])
-  const setSwitchFreshMin = useCallback((n: number) => {
-    setSwitchFreshMinState(n)
-    writeIntPref(SWITCH_FRESH_KEY, n)
-  }, [])
+  const {
+    activeSyncMin,
+    setActiveSyncMin,
+    bgSyncMin,
+    setBgSyncMin,
+    switchFreshMin,
+    setSwitchFreshMin,
+    setFilter: setTaskFilter,
+  } = taskPrefs
   // uid → last successful sync time (ms). Seeded from disk snapshots at
   // hydration so a recent cache doesn't trigger a re-sync just from
   // switching to the list. A ref (not state) — it only gates effects.
@@ -631,12 +463,24 @@ export function MainView({
 
   const [filter, setFilterState] = useState<FilterSpec>(() => ({
     ...DEFAULT_FILTER,
-    hideCompleted: readHideCompleted(),
+    hideCompleted: taskPrefs.filter.hideCompleted,
   }))
-  const setFilter = useCallback((next: FilterSpec) => {
-    setFilterState(next)
-    writeHideCompleted(next.hideCompleted)
-  }, [])
+  const setFilter = useCallback(
+    (next: FilterSpec) => {
+      setFilterState(next)
+      setTaskFilter(next)
+    },
+    [setTaskFilter],
+  )
+  // Sync the persisted hideCompleted value back into the ephemeral filter
+  // state when it changes from another surface, preserving search/tags.
+  useEffect(() => {
+    setFilterState((prev) =>
+      prev.hideCompleted === taskPrefs.filter.hideCompleted
+        ? prev
+        : { ...prev, hideCompleted: taskPrefs.filter.hideCompleted },
+    )
+  }, [taskPrefs.filter.hideCompleted])
   const [filterOpen, setFilterOpen] = useState(false)
   const [filterFocusKey, setFilterFocusKey] = useState(0)
 
@@ -773,9 +617,17 @@ export function MainView({
     applyAccent(hex)
   }, [])
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [showDeletedLists, setShowDeletedListsState] = useState<boolean>(() =>
-    readShowDeletedLists(),
-  )
+  const {
+    showDeletedLists,
+    toggleShowDeletedLists,
+    phonePriority,
+    togglePhonePriority,
+    sidebarSort,
+    sidebarSortRef,
+    setSidebarSort,
+    zoom,
+    adjustZoom,
+  } = taskPrefs
   // Per-list sort. Lazily filled — each uid hits the cache the first time
   // it's the active list. Cleared along with itemsByUid when a collection
   // disappears (handled by the orphan-pruner below).
@@ -784,16 +636,6 @@ export function MainView({
   )
   const [sortOpen, setSortOpen] = useState(false)
   const [sortFocusKey, setSortFocusKey] = useState(0)
-  const [phonePriority, setPhonePriorityState] = useState<boolean>(() =>
-    readPhonePriority(),
-  )
-  const togglePhonePriority = useCallback(() => {
-    setPhonePriorityState((cur) => {
-      const next = !cur
-      writePhonePriority(next)
-      return next
-    })
-  }, [])
   // Per-list "Xm" age badge in the sidebar. Off by default; flipped
   // from the settings popover (Display pane). Subscribes to the
   // taskRow settings event so a toggle there takes effect without
@@ -822,15 +664,6 @@ export function MainView({
   // Read referenced so React doesn't optimise the dep away (the value
   // itself drives the periodic re-render).
   void sidebarAgeTick
-  const [sidebarSort, setSidebarSortState] = useState<SidebarSortSpec>(() =>
-    readSidebarSort(),
-  )
-  const sidebarSortRef = useRef(sidebarSort)
-  const setSidebarSort = useCallback((next: SidebarSortSpec) => {
-    sidebarSortRef.current = next
-    setSidebarSortState(next)
-    writeSidebarSort(next)
-  }, [])
   const [sidebarSettingsOpen, setSidebarSettingsOpen] = useState(false)
   const [colorPopoverOpen, setColorPopoverOpen] = useState(false)
   const [customColor, setCustomColor] = useState('#5e8fd9')
@@ -878,22 +711,6 @@ export function MainView({
   )
   const [sidebarCollapsedWidth, setSidebarCollapsedWidth] = useState<number>(
     () => readSidebarWidth(SIDEBAR_COLLAPSED_WIDTH_KEY, 48),
-  )
-  const [zoom, setZoom] = useState<Record<ZoomZone, number>>(() => ({
-    sidebar: readZoom('sidebar'),
-    tasks: readZoom('tasks'),
-    details: readZoom('details'),
-  }))
-  const adjustZoom = useCallback(
-    (zone: ZoomZone, delta: number | 'reset') => {
-      setZoom((cur) => {
-        const next = delta === 'reset' ? 1 : clampZoom(cur[zone] + delta)
-        if (next === cur[zone]) return cur
-        writeZoom(zone, next)
-        return { ...cur, [zone]: next }
-      })
-    },
-    [],
   )
   // Global interface scale. Applied to the tasks sidebar on top of its
   // per-pane zoom so lists and the top-left nav group scale together.
@@ -1183,7 +1000,7 @@ export function MainView({
       cancelled = true
       clearTimeout(safetyTimer)
     }
-  }, [])
+  }, [sidebarSortRef])
 
   // Mirror render state into the process-lifetime cache so an unmount
   // (module switch) doesn't lose it — matches CalendarView's calstore
@@ -1814,15 +1631,7 @@ export function MainView({
           }
         })
       })
-  }, [showDeletedLists, collectionsRefreshKey])
-
-  const toggleShowDeletedLists = useCallback(() => {
-    setShowDeletedListsState((cur) => {
-      const next = !cur
-      writeShowDeletedLists(next)
-      return next
-    })
-  }, [])
+  }, [showDeletedLists, collectionsRefreshKey, sidebarSortRef])
 
   // Switching to a list kicks a BACKGROUND sync only if we have nothing
   // cached (initial load) or it hasn't been synced within the freshness
@@ -5137,13 +4946,13 @@ export function MainView({
                   detailZoomPct={Math.round(zoom.details * 100)}
                   onDetailZoom={(d) => adjustZoom('details', d)}
                   activeSyncMin={activeSyncMin}
-                  activeSyncOptions={ACTIVE_SYNC_OPTIONS}
+                  activeSyncOptions={taskPrefs.activeSyncOptions}
                   onSetActiveSync={setActiveSyncMin}
                   bgSyncMin={bgSyncMin}
-                  bgSyncOptions={BG_SYNC_OPTIONS}
+                  bgSyncOptions={taskPrefs.bgSyncOptions}
                   onSetBgSync={setBgSyncMin}
                   switchFreshMin={switchFreshMin}
-                  switchFreshOptions={SWITCH_FRESH_OPTIONS}
+                  switchFreshOptions={taskPrefs.switchFreshOptions}
                   onSetSwitchFresh={setSwitchFreshMin}
                   onShowKeybindings={() => setShowKeybindings(true)}
                   onLogout={handleLogout}

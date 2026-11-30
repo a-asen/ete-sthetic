@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { ModuleToggles } from '../ModuleToggles'
 import { NavRow, PaneHeader } from '../SettingsNav'
 import { OpenInWindowRow } from '../OpenInWindowRow'
@@ -148,62 +148,6 @@ export function CalendarSettingsPopover({
   const ref = useRef<HTMLDivElement>(null)
   const [windowOpen, setWindowOpen] = useState(false)
   const [pane, setPane] = useState<Pane>('root')
-  // Draft for the display-timezone field. Empty string = follow the
-  // system zone. Committing dispatches DISPLAY_TZ_CHANGED_EVENT, so
-  // CalendarView re-projects its grid immediately.
-  const [tzDraft, setTzDraft] = useState<string>(() => readDisplayTzPref() ?? '')
-  const tzOverride = readDisplayTzPref()
-  const tzSystem = systemTz()
-  const commitTz = (v: string) => {
-    const t = v.trim()
-    setTzDraft(v)
-    if (!t) {
-      writeDisplayTzPref(null)
-      return
-    }
-    // Accepts aliases too ("Seattle", "PST") — stored canonical.
-    const resolved = resolveZoneInput(t)
-    if (resolved) writeDisplayTzPref(resolved)
-  }
-  const timezoneRows = (
-    <>
-      <p className="px-3 pb-1 pt-0.5 text-[11px] text-text-faint">
-        The calendar grid, day buckets and labels render in this zone.
-        Useful while travelling: leave it on the home zone to keep the
-        calendar on home time. Events keep their own zones — a flight
-        set in Tokyo time stays in Tokyo time regardless.
-      </p>
-      <Row label="Display zone">
-        <input
-          list="cal-settings-tz-zones"
-          value={tzDraft}
-          onChange={(e) => commitTz(e.target.value)}
-          placeholder={`${tzSystem} (system)`}
-          aria-label="Display timezone"
-          className="w-full rounded-md border border-border bg-bg px-2 py-1.5 text-xs text-text outline-none focus:border-accent"
-        />
-        <datalist id="cal-settings-tz-zones">
-          {zoneList().map((z) => (
-            <option key={z} value={z} />
-          ))}
-        </datalist>
-      </Row>
-      <Row label="Follow system zone">
-        <Toggle
-          on={tzOverride === null}
-          onClick={() => commitTz('')}
-          label="Follow system zone"
-        />
-      </Row>
-      <p className="px-3 pb-2 pt-0.5 text-[11px] text-text-faint">
-        {tzOverride
-          ? knownZone(tzOverride)
-            ? `Rendering in ${tzOverride}.`
-            : 'Stored zone is unknown to this system — following it instead.'
-          : `Following the system zone (${tzSystem}).`}
-      </p>
-    </>
-  )
 
   useEffect(() => {
     if (windowOpen) return
@@ -437,7 +381,7 @@ export function CalendarSettingsPopover({
         label="Timezone"
         forceOpen={windowOpen}
       >
-        {timezoneRows}
+        <TimezoneSection />
       </SettingsSection>
       <SettingsSection
         id="calendar.weather"
@@ -548,7 +492,7 @@ export function CalendarSettingsPopover({
       ) : pane === 'timezone' ? (
         <div className="max-h-[70vh] overflow-y-auto">
           <PaneHeader title="Timezone" onBack={() => setPane('root')} />
-          {timezoneRows}
+          <TimezoneSection />
         </div>
       ) : pane === 'weather' ? (
         <div className="max-h-[70vh] overflow-y-auto">
@@ -595,7 +539,9 @@ export function CalendarSettingsPopover({
 // Pulled out as its own component so the popover stays readable; owns
 // the editing-state of the lat/lng/label inputs (live values are passed
 // in as props but the inputs hold their own draft until commit).
-function WeatherSection({
+// Runtime refresh/status props are optional so the same block can be
+// reused in GlobalSettings, where there is no live weather fetch loop.
+export function WeatherSection({
   location,
   onSetLocation,
   units,
@@ -604,9 +550,9 @@ function WeatherSection({
   onSetRefreshMin,
   pastDays,
   onSetPastDays,
-  syncing,
-  fetchedAt,
-  error,
+  syncing = false,
+  fetchedAt = null,
+  error = null,
   onRefresh,
 }: {
   location: WeatherLocation | null
@@ -617,10 +563,10 @@ function WeatherSection({
   onSetRefreshMin: (m: number) => void
   pastDays: number
   onSetPastDays: (n: number) => void
-  syncing: boolean
-  fetchedAt: number | null
-  error: string | null
-  onRefresh: () => void
+  syncing?: boolean
+  fetchedAt?: number | null
+  error?: string | null
+  onRefresh?: () => void
 }) {
   const [lat, setLat] = useState(
     location ? String(location.latitude) : '',
@@ -728,14 +674,16 @@ function WeatherSection({
             Off
           </button>
         )}
-        <button
-          type="button"
-          onClick={onRefresh}
-          disabled={!location || syncing}
-          className="ml-auto h-7 rounded-md border border-border px-2.5 text-[11px] text-text-muted transition-colors hover:border-border-strong hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {syncing ? 'Fetching…' : 'Refresh'}
-        </button>
+        {onRefresh && (
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={!location || syncing}
+            className="ml-auto h-7 rounded-md border border-border px-2.5 text-[11px] text-text-muted transition-colors hover:border-border-strong hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {syncing ? 'Fetching…' : 'Refresh'}
+          </button>
+        )}
       </div>
       <div className="flex items-center justify-between gap-2 pt-1">
         <span className="text-xs text-text-muted">Units</span>
@@ -788,12 +736,12 @@ function WeatherSection({
           ))}
         </select>
       </div>
-      {error && (
+      {onRefresh && error && (
         <p className="text-[11px] text-danger" role="alert">
           {error}
         </p>
       )}
-      {fetchedAt && !error && (
+      {onRefresh && fetchedAt && !error && (
         <p className="text-[11px] text-text-faint">
           Last fetched{' '}
           {new Date(fetchedAt).toLocaleString([], {
@@ -814,7 +762,7 @@ function hourLabel(h: number): string {
   return `${String(h).padStart(2, '0')}:00`
 }
 
-function WindowRow({
+export function WindowRow({
   label,
   value,
   onChange,
@@ -863,6 +811,67 @@ function WindowRow({
           ))}
       </select>
     </div>
+  )
+}
+
+// Timezone settings block, reused by both the calendar popover and the
+// consolidated GlobalSettings panel. Reads/writes the display-timezone
+// preference directly; empty string means "follow the system zone".
+export function TimezoneSection() {
+  const listId = useId()
+  const [tzDraft, setTzDraft] = useState<string>(() => readDisplayTzPref() ?? '')
+  const tzOverride = readDisplayTzPref()
+  const tzSystem = systemTz()
+  const commitTz = (v: string) => {
+    const t = v.trim()
+    setTzDraft(v)
+    if (!t) {
+      writeDisplayTzPref(null)
+      return
+    }
+    // Accepts aliases too ("Seattle", "PST") — stored canonical.
+    const resolved = resolveZoneInput(t)
+    if (resolved) writeDisplayTzPref(resolved)
+  }
+
+  return (
+    <>
+      <p className="px-3 pb-1 pt-0.5 text-[11px] text-text-faint">
+        The calendar grid, day buckets and labels render in this zone.
+        Useful while travelling: leave it on the home zone to keep the
+        calendar on home time. Events keep their own zones — a flight
+        set in Tokyo time stays in Tokyo time regardless.
+      </p>
+      <Row label="Display zone">
+        <input
+          list={listId}
+          value={tzDraft}
+          onChange={(e) => commitTz(e.target.value)}
+          placeholder={`${tzSystem} (system)`}
+          aria-label="Display timezone"
+          className="w-full rounded-md border border-border bg-bg px-2 py-1.5 text-xs text-text outline-none focus:border-accent"
+        />
+        <datalist id={listId}>
+          {zoneList().map((z) => (
+            <option key={z} value={z} />
+          ))}
+        </datalist>
+      </Row>
+      <Row label="Follow system zone">
+        <Toggle
+          on={tzOverride === null}
+          onClick={() => commitTz('')}
+          label="Follow system zone"
+        />
+      </Row>
+      <p className="px-3 pb-2 pt-0.5 text-[11px] text-text-faint">
+        {tzOverride
+          ? knownZone(tzOverride)
+            ? `Rendering in ${tzOverride}.`
+            : 'Stored zone is unknown to this system — following it instead.'
+          : `Following the system zone (${tzSystem}).`}
+      </p>
+    </>
   )
 }
 

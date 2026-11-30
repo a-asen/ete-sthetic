@@ -13,23 +13,27 @@ interface Props {
   label: string
   defaultOpen?: boolean
   // When set, the section ignores the saved collapsed state and always
-  // renders its body; the header chevron is hidden. Used by
-  // `SettingsWindow` where the left-nav is the navigation mechanism
-  // and collapse-to-hide would defeat it.
+  // renders its body; the header chevron is hidden. Used by per-module
+  // popovers where everything must stay visible.
   forceOpen?: boolean
+  // Add the same bottom border/spacing used by forceOpen sections. Use
+  // this for collapsible sections rendered in a scrolling full-window
+  // settings panel so the list stays visually separated.
+  separated?: boolean
   children: React.ReactNode
 }
 
-// Collapsible section wrapper for the settings popovers. Replaces the
-// flat `<p className="uppercase tracking-wider">…</p>` headers with a
-// clickable header that hides its body. State persists via
-// `services/settingsSections`; multiple popovers subscribed to the same
+// Collapsible section wrapper for settings popovers and the full
+// settings window. Replaces the flat `<p className="uppercase tracking-wider">…</p>`
+// headers with a clickable header that hides its body. State persists via
+// `services/settingsSections`; multiple instances subscribed to the same
 // id stay in sync via SETTINGS_SECTIONS_CHANGED_EVENT.
 export function SettingsSection({
   id,
   label,
   defaultOpen = true,
   forceOpen = false,
+  separated = false,
   children,
 }: Props) {
   const [open, setOpen] = useState(() => readSectionOpen(id, defaultOpen))
@@ -47,12 +51,13 @@ export function SettingsSection({
   }, [id, defaultOpen])
 
   const effectiveOpen = forceOpen || open
+  const wrap = forceOpen || separated
 
   return (
     <div
       data-section-id={id}
       className={
-        forceOpen
+        wrap
           ? 'border-b border-border pb-3 mb-3 last:border-b-0 last:pb-0 last:mb-0'
           : ''
       }

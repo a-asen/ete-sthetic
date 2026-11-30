@@ -10,10 +10,10 @@ import { fetch as tauriFetch } from '@tauri-apps/plugin-http'
 // the latest fetched forecast cached alongside for a short TTL so
 // view switches don't re-hit the network.
 
-const LOCATION_KEY = 'ete-sthetic.cal.weather.location'
-const UNITS_KEY = 'ete-sthetic.cal.weather.units'
-const REFRESH_KEY = 'ete-sthetic.cal.weather.refreshMin'
-const PAST_DAYS_KEY = 'ete-sthetic.cal.weather.pastDays'
+export const LOCATION_KEY = 'ete-sthetic.cal.weather.location'
+export const UNITS_KEY = 'ete-sthetic.cal.weather.units'
+export const REFRESH_KEY = 'ete-sthetic.cal.weather.refreshMin'
+export const PAST_DAYS_KEY = 'ete-sthetic.cal.weather.pastDays'
 const CACHE_KEY = 'ete-sthetic.cal.weather.cache'
 
 // Cache TTL when refreshMin <= 0 (manual). Otherwise the periodic

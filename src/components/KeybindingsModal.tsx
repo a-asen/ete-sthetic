@@ -167,11 +167,14 @@ export function KeybindingsModal({ onClose }: Props) {
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault()
+        // Capture before the underlying SettingsWindow's bubble listener so
+        // one Escape closes only this modal, not both layers.
+        e.stopImmediatePropagation()
         onClose()
       }
     }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
+    window.addEventListener('keydown', handler, true)
+    return () => window.removeEventListener('keydown', handler, true)
   }, [onClose])
 
   return (

@@ -37,6 +37,15 @@ import {
 } from '../services/syncStatus'
 import { onCollectionChanged } from '../services/windowSync'
 import { useInactiveOpacities } from '../hooks/useInactiveOpacities'
+import { useContactsPreferences } from '../hooks/useContactsPreferences'
+import {
+  CONTACTS_ACTIVE_SYNC_OPTIONS,
+  CONTACTS_BG_SYNC_OPTIONS,
+  CONTACTS_SWITCH_FRESH_OPTIONS,
+  CONTACTS_ZOOM_STEP,
+  type ContactSortAxis,
+  type ContactsFocusZone,
+} from '../services/contactsPreferences'
 import { ContactCard, Avatar } from './contacts/ContactCard'
 import { ContactEditor } from './contacts/ContactEditor'
 import { ContactSearchModal } from './contacts/ContactSearchModal'
@@ -46,7 +55,6 @@ import { ContactsSettingsPopover } from './ContactsSettingsPopover'
 import { Hint } from './Hint'
 
 type Mode = 'view' | 'edit' | 'create'
-type ContactsFocusZone = 'books' | 'list' | 'detail'
 
 // Synthetic pseudo-book for the sidebar's "All contacts" row. It is not a
 // real Etebase collection, so the sync / create / move paths special-case it.
@@ -63,38 +71,6 @@ function readFocusZone(): ContactsFocusZone {
     /* ignore */
   }
   return 'list'
-}
-
-const ZOOM_MIN = 0.6
-const ZOOM_MAX = 2
-const ZOOM_STEP = 0.1
-const ZOOM_KEY: Record<ContactsFocusZone, string> = {
-  books: 'ete-sthetic.contacts.zoom.books',
-  list: 'ete-sthetic.contacts.zoom.list',
-  detail: 'ete-sthetic.contacts.zoom.detail',
-}
-
-function clampZoom(n: number): number {
-  if (!Number.isFinite(n)) return 1
-  return Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Math.round(n * 100) / 100))
-}
-
-function readZoom(zone: ContactsFocusZone): number {
-  try {
-    const raw = localStorage.getItem(ZOOM_KEY[zone])
-    if (raw == null) return 1
-    return clampZoom(Number(raw))
-  } catch {
-    return 1
-  }
-}
-
-function writeZoom(zone: ContactsFocusZone, value: number) {
-  try {
-    localStorage.setItem(ZOOM_KEY[zone], String(value))
-  } catch {
-    /* not fatal */
-  }
 }
 
 const BOOKS_WIDTH_KEY = 'ete-sthetic.contacts.booksWidth'
@@ -126,46 +102,6 @@ function writePaneWidth(key: string, value: number) {
   }
 }
 
-// Adaptive sync settings (all in minutes; 0 = off/manual). Mirrors the
-// tasks module: the active book refreshes frequently, other books much
-// less often, switching to a book kicks a delta sync only if its
-// snapshot is older than the freshness window.
-const CONTACTS_ACTIVE_SYNC_KEY = 'ete-sthetic.contacts.activeSyncMin'
-const CONTACTS_BG_SYNC_KEY = 'ete-sthetic.contacts.bgSyncMin'
-const CONTACTS_SWITCH_FRESH_KEY = 'ete-sthetic.contacts.switchFreshMin'
-const CONTACTS_ACTIVE_SYNC_OPTIONS = [0, 1, 5, 15, 30, 60] as const
-const CONTACTS_BG_SYNC_OPTIONS = [0, 30, 60, 240, 720, 1440] as const
-const CONTACTS_SWITCH_FRESH_OPTIONS = [0, 15, 30, 60, 240] as const
-const CONTACTS_DEFAULT_ACTIVE_SYNC_MIN = 5
-const CONTACTS_DEFAULT_BG_SYNC_MIN = 240
-const CONTACTS_DEFAULT_SWITCH_FRESH_MIN = 60
-
-function readIntPref(
-  key: string,
-  options: readonly number[],
-  fallback: number,
-): number {
-  try {
-    const raw = localStorage.getItem(key)
-    // Missing key => fallback. `Number(null)` is 0, which is itself a
-    // valid "manual only" option, so an unset pref would otherwise read
-    // as off instead of the intended default cadence.
-    if (raw === null) return fallback
-    const v = Number(raw)
-    return options.includes(v) ? v : fallback
-  } catch {
-    return fallback
-  }
-}
-
-function writeIntPref(key: string, n: number) {
-  try {
-    localStorage.setItem(key, String(n))
-  } catch {
-    /* not fatal */
-  }
-}
-
 function message(e: unknown): string {
   return e instanceof Error ? e.message : 'Something went wrong'
 }
@@ -188,13 +124,6 @@ function mergeContacts(
 function liveBooks(books: CollectionInfo[]): CollectionInfo[] {
   return books.filter((b) => !b.isDeleted)
 }
-
-export type ContactSortAxis =
-  | 'fn'
-  | 'given'
-  | 'family'
-  | 'modified'
-  | 'added'
 
 function sortKey(c: ContactItem, axis: ContactSortAxis): string {
   if (axis === 'given') return c.card.name.given || c.card.fn
@@ -248,12 +177,6 @@ function sortBooks(
   return reverse ? arr.reverse() : arr
 }
 
-const BOOKS_SORT_REV_KEY = 'ete-sthetic.contacts.booksSort.reverse'
-const CONTACTS_SORT_AXIS_KEY = 'ete-sthetic.contacts.contactsSort.axis'
-const CONTACTS_SORT_REV_KEY = 'ete-sthetic.contacts.contactsSort.reverse'
-// Hide KIND:group cards from the person list. Off by default (groups show),
-// so nothing changes until the user opts in via the settings toggle.
-const HIDE_GROUPS_KEY = 'ete-sthetic.contacts.hideGroups'
 // Address books the user has hidden ("archive" books kept out of the way).
 // Persisted across restarts — unlike the calendar's session-only hidden
 // set — because an archive book is meant to stay collapsed indefinitely.
@@ -279,45 +202,6 @@ function writeHiddenBooks(set: Set<string>): void {
   }
 }
 
-function readBoolPref(key: string): boolean {
-  try {
-    return localStorage.getItem(key) === 'true'
-  } catch {
-    return false
-  }
-}
-function writeBoolPref(key: string, v: boolean): void {
-  try {
-    localStorage.setItem(key, v ? 'true' : 'false')
-  } catch {
-    // best-effort
-  }
-}
-function readSortAxisPref(): ContactSortAxis {
-  try {
-    const v = localStorage.getItem(CONTACTS_SORT_AXIS_KEY)
-    if (
-      v === 'given' ||
-      v === 'family' ||
-      v === 'fn' ||
-      v === 'modified' ||
-      v === 'added'
-    ) {
-      return v
-    }
-  } catch {
-    // ignore
-  }
-  return 'fn'
-}
-function writeSortAxisPref(v: ContactSortAxis): void {
-  try {
-    localStorage.setItem(CONTACTS_SORT_AXIS_KEY, v)
-  } catch {
-    // best-effort
-  }
-}
-
 interface ContactsViewProps {
   onLoggedOut: () => void
   // App-level handoff for "open this contact" requests from other
@@ -335,6 +219,28 @@ export function ContactsView({
   onPendingOpenConsumed,
 }: ContactsViewProps) {
   const inactiveOpacities = useInactiveOpacities('contacts')
+  // Contacts view preferences: zoom, sync cadence, sort, and group
+  // visibility. Lives in a reusable hook so future GlobalSettings can
+  // share the same keys/defaults and keep all instances live.
+  const {
+    zoom,
+    adjustZoom,
+    activeSyncMin,
+    setActiveSyncMin,
+    bgSyncMin,
+    setBgSyncMin,
+    switchFreshMin,
+    setSwitchFreshMin,
+    booksSortReverse,
+    toggleBooksSortReverse,
+    contactsSortAxis,
+    setContactsSortAxis,
+    contactsSortReverse,
+    toggleContactsSortReverse,
+    hideGroups,
+    showGroups,
+    toggleShowGroups,
+  } = useContactsPreferences()
   // Seeded synchronously from the process-lifetime cache so a module
   // switch and back is instant (no flash, no spinner).
   const [addressBooks, setAddressBooks] = useState<CollectionInfo[] | null>(
@@ -380,40 +286,6 @@ export function ContactsView({
   const [errorByBook, setErrorByBook] = useState<Map<string, string>>(
     () => new Map(),
   )
-  // Sort prefs for the books column and the contact list. Books gets
-  // a reverse toggle only (name is the only useful axis); contacts
-  // gets axis (FN / given / family) + reverse.
-  const [booksSortReverse, setBooksSortReverseState] = useState(() =>
-    readBoolPref(BOOKS_SORT_REV_KEY),
-  )
-  const setBooksSortReverse = useCallback((v: boolean) => {
-    setBooksSortReverseState(v)
-    writeBoolPref(BOOKS_SORT_REV_KEY, v)
-  }, [])
-  const [contactsSortAxis, setContactsSortAxisState] =
-    useState<ContactSortAxis>(() => readSortAxisPref())
-  const setContactsSortAxis = useCallback((v: ContactSortAxis) => {
-    setContactsSortAxisState(v)
-    writeSortAxisPref(v)
-  }, [])
-  const [contactsSortReverse, setContactsSortReverseState] = useState(() =>
-    readBoolPref(CONTACTS_SORT_REV_KEY),
-  )
-  const setContactsSortReverse = useCallback((v: boolean) => {
-    setContactsSortReverseState(v)
-    writeBoolPref(CONTACTS_SORT_REV_KEY, v)
-  }, [])
-  // Whether KIND:group cards are hidden from the person list.
-  const [hideGroups, setHideGroupsState] = useState(() =>
-    readBoolPref(HIDE_GROUPS_KEY),
-  )
-  const toggleHideGroups = useCallback(() => {
-    setHideGroupsState((v) => {
-      const next = !v
-      writeBoolPref(HIDE_GROUPS_KEY, next)
-      return next
-    })
-  }, [])
   const [booksLoading, setBooksLoading] = useState(
     () => getContactMemory().addressBooks == null,
   )
@@ -495,27 +367,6 @@ export function ContactsView({
     }
   }, [focusZone])
 
-  // Per-zone zoom (independent factors per pane). Ctrl/Cmd +/-/0 from
-  // within the focused zone steps / resets it; the settings popover
-  // exposes the same controls as labelled +/-/reset rows. Each zone's
-  // factor is persisted independently.
-  const [zoom, setZoom] = useState<Record<ContactsFocusZone, number>>(() => ({
-    books: readZoom('books'),
-    list: readZoom('list'),
-    detail: readZoom('detail'),
-  }))
-  const adjustZoom = useCallback(
-    (zone: ContactsFocusZone, delta: number | 'reset') => {
-      setZoom((cur) => {
-        const next = delta === 'reset' ? 1 : clampZoom(cur[zone] + delta)
-        if (next === cur[zone]) return cur
-        writeZoom(zone, next)
-        return { ...cur, [zone]: next }
-      })
-    },
-    [],
-  )
-
   // Settings popover toggle.
   const [settingsOpen, setSettingsOpen] = useState(false)
 
@@ -523,44 +374,6 @@ export function ContactsView({
     await logout()
     onLoggedOut()
   }
-
-  // Adaptive-sync cadence. Active book refreshes on a fast cadence,
-  // other books on a slow one, and switching to a book triggers a
-  // delta sync only if its snapshot is older than the freshness
-  // window. All three are exposed in the contacts settings popover.
-  const [activeSyncMin, setActiveSyncMinState] = useState(() =>
-    readIntPref(
-      CONTACTS_ACTIVE_SYNC_KEY,
-      CONTACTS_ACTIVE_SYNC_OPTIONS,
-      CONTACTS_DEFAULT_ACTIVE_SYNC_MIN,
-    ),
-  )
-  const [bgSyncMin, setBgSyncMinState] = useState(() =>
-    readIntPref(
-      CONTACTS_BG_SYNC_KEY,
-      CONTACTS_BG_SYNC_OPTIONS,
-      CONTACTS_DEFAULT_BG_SYNC_MIN,
-    ),
-  )
-  const [switchFreshMin, setSwitchFreshMinState] = useState(() =>
-    readIntPref(
-      CONTACTS_SWITCH_FRESH_KEY,
-      CONTACTS_SWITCH_FRESH_OPTIONS,
-      CONTACTS_DEFAULT_SWITCH_FRESH_MIN,
-    ),
-  )
-  const setActiveSyncMin = useCallback((n: number) => {
-    setActiveSyncMinState(n)
-    writeIntPref(CONTACTS_ACTIVE_SYNC_KEY, n)
-  }, [])
-  const setBgSyncMin = useCallback((n: number) => {
-    setBgSyncMinState(n)
-    writeIntPref(CONTACTS_BG_SYNC_KEY, n)
-  }, [])
-  const setSwitchFreshMin = useCallback((n: number) => {
-    setSwitchFreshMinState(n)
-    writeIntPref(CONTACTS_SWITCH_FRESH_KEY, n)
-  }, [])
 
   // Drag-to-resize widths for the two left panes. The detail pane fills
   // the remaining space; only books and list carry an explicit width.
@@ -1635,12 +1448,12 @@ export function ContactsView({
       if ((e.ctrlKey || e.metaKey) && !e.altKey) {
         if (e.key === '=' || e.key === '+') {
           e.preventDefault()
-          adjustZoom(focusZone, ZOOM_STEP)
+          adjustZoom(focusZone, CONTACTS_ZOOM_STEP)
           return
         }
         if (e.key === '-' || e.key === '_') {
           e.preventDefault()
-          adjustZoom(focusZone, -ZOOM_STEP)
+          adjustZoom(focusZone, -CONTACTS_ZOOM_STEP)
           return
         }
         if (e.key === '0') {
@@ -2418,17 +2231,13 @@ export function ContactsView({
                 switchFreshOptions={CONTACTS_SWITCH_FRESH_OPTIONS}
                 onSetSwitchFresh={setSwitchFreshMin}
                 booksSortReverse={booksSortReverse}
-                onToggleBooksSortReverse={() =>
-                  setBooksSortReverse(!booksSortReverse)
-                }
+                onToggleBooksSortReverse={toggleBooksSortReverse}
                 contactsSortAxis={contactsSortAxis}
                 onSetContactsSortAxis={setContactsSortAxis}
                 contactsSortReverse={contactsSortReverse}
-                onToggleContactsSortReverse={() =>
-                  setContactsSortReverse(!contactsSortReverse)
-                }
-                showGroups={!hideGroups}
-                onToggleShowGroups={toggleHideGroups}
+                onToggleContactsSortReverse={toggleContactsSortReverse}
+                showGroups={showGroups}
+                onToggleShowGroups={toggleShowGroups}
                 onLogout={handleLogout}
                 onClose={() => setSettingsOpen(false)}
               />

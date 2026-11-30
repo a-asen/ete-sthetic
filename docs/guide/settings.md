@@ -42,8 +42,29 @@ task row shows — which fields and badges appear inline in the tree. Module
 popovers such as `SortPopover`, `FilterPopover`, `SettingsPopover`, and
 `SidebarSettingsPopover` expose the tasks-specific options.
 
-## Calendar & contacts options
+## Unified General settings
 
+The global settings window (`GlobalSettings`) now contains every module's
+preferences in one place, organised in collapsible sections:
+
+- **General** — shared sections: Appearance, Sync, Modules, Launch, Account.
+- **Tasks** — display, lists, navigation, zoom, sync, task row, focus,
+  keyboard shortcuts, window, and task blueprints.
+- **Calendar** — display, birthday categories, timezone, weather, zoom, sort,
+  visible hours, and pop-out.
+- **Contacts** — zoom, sync, sort, focus, and pop-out.
+
+The left-hand navigation is grouped by module and can be expanded or collapsed.
+Clicking a section expands it before scrolling, so the target content is always
+visible.
+
+## Per-module popovers
+
+Tasks, Calendar, and Contacts also keep their own quick popovers for
+context-specific options:
+
+- **Tasks** — `SortPopover`, `FilterPopover`, `SettingsPopover`, and
+  `SidebarSettingsPopover` expose task-specific options.
 - **Calendar** — `CalendarSettingsPopover` covers calendar-view preferences
   (default view, visible calendars, overlays).
 - **Contacts** — `ContactsSettingsPopover` covers address-book display

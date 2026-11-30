@@ -23,8 +23,10 @@ const LABELS: Record<ModuleName, string> = {
 // reflected in any other popover that's also open.
 export function ModuleToggles({
   forceOpen = false,
+  separated = false,
 }: {
   forceOpen?: boolean
+  separated?: boolean
 } = {}) {
   const [flags, setFlags] = useState<Record<ModuleName, boolean>>(() => ({
     home: readModuleEnabled('home'),
@@ -56,6 +58,7 @@ export function ModuleToggles({
       id="shared.modules"
       label="Modules"
       forceOpen={forceOpen}
+      separated={separated}
     >
       {order.map((m, i) => {
         const on = flags[m]
