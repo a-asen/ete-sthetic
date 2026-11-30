@@ -2,10 +2,24 @@ import { useEffect, useState } from 'react'
 import {
   applyAccent,
   applyStoredTheme,
+  applyTheme,
+  CALIBRATION_STEP,
+  DEFAULT_CALIBRATION,
+  MAX_BRIGHTNESS,
+  MAX_CONTRAST,
+  MIN_BRIGHTNESS,
+  MIN_CONTRAST,
   readStoredAccent,
+  readStoredTheme,
   readStoredThemePref,
+  readThemeCalibration,
+  THEME_CALIBRATIONS_CHANGED_EVENT,
+  THEME_CHANGED_EVENT,
   writeStoredAccent,
   writeStoredThemePref,
+  writeThemeCalibration,
+  type Theme,
+  type ThemeCalibration,
   type ThemePref,
 } from '../services/theme'
 import {
@@ -69,6 +83,9 @@ export function GlobalSettings({
   const [themePref, setThemePrefState] = useState<ThemePref>(
     readStoredThemePref,
   )
+  const [activeTheme, setActiveTheme] = useState<Theme>(() =>
+    readStoredTheme(),
+  )
   const setTheme = (p: ThemePref) => {
     writeStoredThemePref(p)
     applyStoredTheme()
@@ -83,6 +100,45 @@ export function GlobalSettings({
   }
   const [hex, setHex] = useState(accent ?? '#2f8a6c')
   const hexValid = /^#[0-9a-fA-F]{6}$/.test(hex)
+
+  const [lightCalib, setLightCalib] = useState<ThemeCalibration>(() =>
+    readThemeCalibration('light'),
+  )
+  const [darkCalib, setDarkCalib] = useState<ThemeCalibration>(() =>
+    readThemeCalibration('dark'),
+  )
+
+  // Keep calibration sliders in sync with edits from other windows and
+  // with system theme changes.
+  useEffect(() => {
+    const refresh = () => {
+      setLightCalib(readThemeCalibration('light'))
+      setDarkCalib(readThemeCalibration('dark'))
+    }
+    window.addEventListener(THEME_CALIBRATIONS_CHANGED_EVENT, refresh)
+    return () =>
+      window.removeEventListener(THEME_CALIBRATIONS_CHANGED_EVENT, refresh)
+  }, [])
+
+  useEffect(() => {
+    const refresh = (e: Event) => {
+      const detail = (e as CustomEvent<{ theme: Theme }>).detail
+      if (detail?.theme) setActiveTheme(detail.theme)
+    }
+    window.addEventListener(THEME_CHANGED_EVENT, refresh)
+    return () => window.removeEventListener(THEME_CHANGED_EVENT, refresh)
+  }, [])
+
+  const updateCalibration = (theme: Theme, patch: Partial<ThemeCalibration>) => {
+    const next = {
+      ...(theme === 'light' ? lightCalib : darkCalib),
+      ...patch,
+    }
+    writeThemeCalibration(theme, next)
+    if (activeTheme === theme) {
+      applyTheme(theme)
+    }
+  }
 
   const [hintsOn, setHintsOn] = useState(readHintsEnabled)
   useEffect(() => {
@@ -238,6 +294,29 @@ export function GlobalSettings({
           </div>
         </div>
 
+        <div className="px-3 py-2">
+          <p className="mb-1 text-[11px] font-medium text-text-muted">
+            Light & dark tuning
+          </p>
+          <p className="mb-2 text-[10px] leading-relaxed text-text-faint">
+            Brightness and contrast are saved separately for each theme and
+            preview immediately on the active theme. Text contrast is
+            preserved so legibility never depends on a whole-page filter.
+          </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <CalibrationCard
+              title="Light theme"
+              calibration={lightCalib}
+              onChange={(patch) => updateCalibration('light', patch)}
+            />
+            <CalibrationCard
+              title="Dark theme"
+              calibration={darkCalib}
+              onChange={(patch) => updateCalibration('dark', patch)}
+            />
+          </div>
+        </div>
+
         <Row label="Show usage hints">
           <Toggle
             on={hintsOn}
@@ -317,6 +396,91 @@ export function GlobalSettings({
         </div>
       </SettingsSection>
     </SettingsWindow>
+  )
+}
+
+function CalibrationCard({
+  title,
+  calibration,
+  onChange,
+}: {
+  title: string
+  calibration: ThemeCalibration
+  onChange: (patch: Partial<ThemeCalibration>) => void
+}) {
+  return (
+    <div className="rounded-xl border border-border bg-surface-2 p-3">
+      <div className="mb-2.5 flex items-center justify-between">
+        <span className="text-xs font-medium text-text">{title}</span>
+        <button
+          type="button"
+          onClick={() => onChange({ ...DEFAULT_CALIBRATION })}
+          className="text-[10px] text-text-faint transition-colors hover:text-text-muted"
+        >
+          Reset
+        </button>
+      </div>
+      <Slider
+        label={`${title} brightness`}
+        value={calibration.brightness}
+        min={MIN_BRIGHTNESS}
+        max={MAX_BRIGHTNESS}
+        step={CALIBRATION_STEP}
+        onChange={(v) => onChange({ brightness: v })}
+      />
+      <Slider
+        label={`${title} contrast`}
+        value={calibration.contrast}
+        min={MIN_CONTRAST}
+        max={MAX_CONTRAST}
+        step={CALIBRATION_STEP}
+        onChange={(v) => onChange({ contrast: v })}
+      />
+    </div>
+  )
+}
+
+function Slider({
+  label,
+  value,
+  min,
+  max,
+  step,
+  onChange,
+}: {
+  label: string
+  value: number
+  min: number
+  max: number
+  step: number
+  onChange: (value: number) => void
+}) {
+  const id = label.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+  return (
+    <div className="mb-2 last:mb-0">
+      <div className="mb-1 flex items-center justify-between">
+        <label className="text-[10px] text-text-muted" htmlFor={id}>
+          {label}
+        </label>
+        <output
+          htmlFor={id}
+          className="text-[10px] tabular-nums text-text-faint"
+        >
+          {value}%
+        </output>
+      </div>
+      <input
+        id={id}
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        aria-label={label}
+        className="w-full accent-accent"
+      />
+    </div>
   )
 }
 

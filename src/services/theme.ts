@@ -50,8 +50,238 @@ export function readStoredTheme(): Theme {
   return resolveTheme(readStoredThemePref())
 }
 
+// ---- Per-theme brightness/contrast calibration ----------------------
+// Each theme gets its own brightness and contrast sliders. Instead of a
+// CSS filter (which creates fixed-position containing blocks and breaks
+// modals), we recalculate the base palette variables directly.
+
+export interface ThemeCalibration {
+  brightness: number
+  contrast: number
+}
+
+export const DEFAULT_CALIBRATION: ThemeCalibration = {
+  brightness: 100,
+  contrast: 100,
+}
+
+export const MIN_BRIGHTNESS = 80
+export const MAX_BRIGHTNESS = 115
+export const MIN_CONTRAST = 80
+export const MAX_CONTRAST = 120
+export const CALIBRATION_STEP = 5
+
+const CALIBRATION_KEY = 'ete-sthetic.theme-calibrations'
+export const THEME_CALIBRATIONS_CHANGED_EVENT =
+  'ete-sthetic:theme-calibrations-changed'
+export const THEME_CHANGED_EVENT = 'ete-sthetic:theme-changed'
+
+const BASE_PALETTES = {
+  light: {
+    bg: '#f4f3f1',
+    surface: '#ffffff',
+    surface2: '#faf9f7',
+    border: '#e5e2dd',
+    borderStrong: '#d7d3cc',
+    text: '#272724',
+    textMuted: '#6d6b64',
+    textFaint: '#817e76',
+  },
+  dark: {
+    bg: '#171816',
+    surface: '#20211f',
+    surface2: '#292a26',
+    border: '#3b3d37',
+    borderStrong: '#51534b',
+    text: '#ecece5',
+    textMuted: '#aaa99f',
+    textFaint: '#7d7e75',
+  },
+} as const
+
+function hexToRgb(hex: string): [number, number, number] {
+  const r = parseInt(hex.slice(1, 3), 16)
+  const g = parseInt(hex.slice(3, 5), 16)
+  const b = parseInt(hex.slice(5, 7), 16)
+  return [r, g, b]
+}
+
+function clampByte(n: number): number {
+  return Math.max(0, Math.min(255, Math.round(n)))
+}
+
+function rgbToHex([r, g, b]: [number, number, number]): string {
+  const toHex = (c: number) => clampByte(c).toString(16).padStart(2, '0')
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`
+}
+
+function applyBrightness(
+  rgb: [number, number, number],
+  brightness: number,
+  theme: Theme,
+): [number, number, number] {
+  const f = brightness / 100
+  if (theme === 'light' && f > 1) {
+    // Approach white gently instead of multiplying already-bright channels
+    // to 255; this preserves the distinction between light surfaces.
+    const mix = (f - 1) * 0.5
+    return rgb.map((c) => clampByte(c + (255 - c) * mix)) as [number, number, number]
+  }
+  return rgb.map((c) => clampByte(c * f)) as [number, number, number]
+}
+
+function applyContrast(
+  rgb: [number, number, number],
+  contrast: number,
+  pivot = 0.5,
+): [number, number, number] {
+  // Push channels away from the pivot. Text and dark surfaces use the
+  // mid-point; already-bright light surfaces use white so more contrast
+  // strengthens their separation instead of clipping every pane to white.
+  const k = ((contrast - 100) / 100) * 0.75
+  return rgb.map((c) => {
+    const v = c / 255
+    const nv = pivot + (v - pivot) * (1 + k)
+    return clampByte(nv * 255)
+  }) as [number, number, number]
+}
+
+function calibratedSurfaceColor(
+  baseHex: string,
+  calibration: ThemeCalibration,
+  theme: Theme,
+): string {
+  let rgb = hexToRgb(baseHex)
+  rgb = applyBrightness(rgb, calibration.brightness, theme)
+  rgb = applyContrast(rgb, calibration.contrast, theme === 'light' ? 1 : 0.5)
+  return rgbToHex(rgb)
+}
+
+function calibratedTextColor(
+  baseHex: string,
+  contrast: number,
+): string {
+  const rgb = applyContrast(hexToRgb(baseHex), contrast)
+  return rgbToHex(rgb)
+}
+
+function applyThemeCalibration(
+  theme: Theme,
+  calibration: ThemeCalibration,
+) {
+  const base = BASE_PALETTES[theme]
+  const root = document.documentElement
+  root.style.setProperty(
+    '--color-bg',
+    calibratedSurfaceColor(base.bg, calibration, theme),
+  )
+  root.style.setProperty(
+    '--color-surface',
+    calibratedSurfaceColor(base.surface, calibration, theme),
+  )
+  root.style.setProperty(
+    '--color-surface-2',
+    calibratedSurfaceColor(base.surface2, calibration, theme),
+  )
+  root.style.setProperty(
+    '--color-border',
+    calibratedSurfaceColor(base.border, calibration, theme),
+  )
+  root.style.setProperty(
+    '--color-border-strong',
+    calibratedSurfaceColor(base.borderStrong, calibration, theme),
+  )
+  root.style.setProperty(
+    '--color-text',
+    calibratedTextColor(base.text, calibration.contrast),
+  )
+  root.style.setProperty(
+    '--color-text-muted',
+    calibratedTextColor(base.textMuted, calibration.contrast),
+  )
+  root.style.setProperty(
+    '--color-text-faint',
+    calibratedTextColor(base.textFaint, calibration.contrast),
+  )
+}
+
+export function clampCalibration(
+  c: Partial<ThemeCalibration>,
+): ThemeCalibration {
+  const clean = (value: number | undefined, fallback: number, min: number, max: number) => {
+    const finite = typeof value === 'number' && Number.isFinite(value) ? value : fallback
+    const stepped = Math.round(finite / CALIBRATION_STEP) * CALIBRATION_STEP
+    return Math.max(min, Math.min(max, stepped))
+  }
+  return {
+    brightness: clean(
+      c.brightness,
+      DEFAULT_CALIBRATION.brightness,
+      MIN_BRIGHTNESS,
+      MAX_BRIGHTNESS,
+    ),
+    contrast: clean(
+      c.contrast,
+      DEFAULT_CALIBRATION.contrast,
+      MIN_CONTRAST,
+      MAX_CONTRAST,
+    ),
+  }
+}
+
+export function readThemeCalibration(theme: Theme): ThemeCalibration {
+  try {
+    const raw = localStorage.getItem(CALIBRATION_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw) as Record<string, unknown>
+      const entry = parsed[theme]
+      if (entry && typeof entry === 'object') {
+        return clampCalibration(entry as Partial<ThemeCalibration>)
+      }
+    }
+  } catch {
+    // ignore corrupt storage
+  }
+  return { ...DEFAULT_CALIBRATION }
+}
+
+export function writeThemeCalibration(
+  theme: Theme,
+  calibration: ThemeCalibration,
+) {
+  const clamped = clampCalibration(calibration)
+  let existing: Partial<Record<Theme, ThemeCalibration>> = {}
+  try {
+    const parsed = JSON.parse(localStorage.getItem(CALIBRATION_KEY) ?? '{}')
+    if (parsed && typeof parsed === 'object') existing = parsed
+  } catch {
+    // Replace corrupt storage with a fresh calibration map.
+  }
+  try {
+    localStorage.setItem(
+      CALIBRATION_KEY,
+      JSON.stringify({ ...existing, [theme]: clamped }),
+    )
+  } catch {
+    // not fatal
+  }
+  window.dispatchEvent(
+    new CustomEvent(THEME_CALIBRATIONS_CHANGED_EVENT, {
+      detail: { theme, calibration: clamped },
+    }),
+  )
+}
+
+export function resetThemeCalibration(theme: Theme) {
+  writeThemeCalibration(theme, { ...DEFAULT_CALIBRATION })
+}
+
 export function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme
+  applyThemeCalibration(theme, readThemeCalibration(theme))
+  window.dispatchEvent(
+    new CustomEvent(THEME_CHANGED_EVENT, { detail: { theme } }),
+  )
 }
 
 export function applyStoredTheme(): Theme {

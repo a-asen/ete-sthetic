@@ -51,7 +51,7 @@ See [Sync model](/guide/sync) for how these layers interact.
 | Service | Responsibility |
 | ------- | -------------- |
 | **`prefs.ts`** | Generic local preference persistence. |
-| **`theme.ts`** | Theme + accent colour. |
+| **`theme.ts`** | Soft Focus light/dark theme + accent colour + per-theme brightness/contrast calibration. Applies calibrated palette variables directly to `<html>` (no CSS filter) before React paint. |
 | **`moduleFlags.ts`** | Which modules (tasks/calendar/contacts) are enabled. |
 | **`keybindings.ts`** | The rebindable action registry + defaults. |
 | **`taskRowSettings.ts`** | What each task row displays. |

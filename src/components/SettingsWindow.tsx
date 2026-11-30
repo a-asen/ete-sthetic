@@ -100,9 +100,9 @@ export function SettingsWindow({ title, sections, onClose, children }: Props) {
       }}
       className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 backdrop-blur-sm"
     >
-      <div className="flex h-[80vh] w-[min(900px,92vw)] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl ring-1 ring-border/60">
-        <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <h2 className="text-sm font-semibold text-text">{title}</h2>
+      <div className="flex h-[min(760px,88vh)] w-[min(1040px,94vw)] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl ring-1 ring-border/60">
+        <div className="flex items-center justify-between border-b border-border px-5 py-4">
+          <h2 className="text-base font-semibold text-text">{title}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -115,7 +115,7 @@ export function SettingsWindow({ title, sections, onClose, children }: Props) {
         <div className="flex min-h-0 flex-1">
           <nav
             aria-label={`${title} sections`}
-            className="w-44 shrink-0 overflow-y-auto border-r border-border bg-surface/60 py-2"
+            className="w-52 shrink-0 overflow-y-auto border-r border-border bg-surface/60 py-3"
           >
             <ul>
               {navItems.map((s) => (
@@ -123,7 +123,7 @@ export function SettingsWindow({ title, sections, onClose, children }: Props) {
                   <button
                     type="button"
                     onClick={() => scrollTo(s.id)}
-                    className={`flex w-full items-center px-4 py-1.5 text-left text-xs transition-colors ${
+                    className={`flex w-full items-center px-4 py-2.5 text-left text-sm transition-colors ${
                       activeId === s.id
                         ? 'bg-surface-2 font-medium text-text'
                         : 'text-text-muted hover:bg-surface-2 hover:text-text'
@@ -137,7 +137,7 @@ export function SettingsWindow({ title, sections, onClose, children }: Props) {
           </nav>
           <div
             ref={scrollRef}
-            className="min-h-0 flex-1 overflow-y-auto px-2 py-2"
+            className="min-h-0 flex-1 overflow-y-auto px-5 py-5"
           >
             {children}
           </div>
