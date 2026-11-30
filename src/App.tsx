@@ -99,6 +99,67 @@ const windowModuleParam = (() => {
 // natural home. Modules disabled via the settings flag aren't
 // rendered here so the switcher shrinks to whatever the user actually
 // uses.
+const MODULE_ICONS: Record<ModuleName, React.ReactNode> = {
+  home: (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-4 w-4"
+      aria-hidden="true"
+    >
+      <path d="M2 6.5l6-4.5 6 4.5M3.5 7v6.5h9V7" />
+    </svg>
+  ),
+  tasks: (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-4 w-4"
+      aria-hidden="true"
+    >
+      <path d="M2.5 8.5l3 3 8-8" />
+    </svg>
+  ),
+  calendar: (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-4 w-4"
+      aria-hidden="true"
+    >
+      <rect x="2.5" y="3" width="11" height="11" rx="1.5" />
+      <path d="M5 1.5v2M11 1.5v2M2.5 6.5h11" />
+    </svg>
+  ),
+  contacts: (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-4 w-4"
+      aria-hidden="true"
+    >
+      <circle cx="8" cy="5.5" r="2.5" />
+      <path d="M3 13c0-2.5 2.5-4 5-4s5 1.5 5 4" />
+    </svg>
+  ),
+}
+
 function ModuleSwitch({
   module,
   onChange,
@@ -111,18 +172,20 @@ function ModuleSwitch({
   order: readonly ModuleName[]
 }) {
   return (
-    <div className="flex gap-0.5 rounded-lg border border-border bg-surface p-0.5 text-xs">
+    <div className="flex gap-1 rounded-xl border border-border bg-surface p-1">
       {order.filter((m) => enabled.has(m)).map((m) => (
         <button
           key={m}
           onClick={() => onChange(m)}
-          className={`rounded-md px-2.5 py-1 capitalize ${
+          aria-pressed={module === m}
+          className={`flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-medium capitalize transition-colors ${
             module === m
-              ? 'bg-accent-soft text-accent'
-              : 'text-text-muted hover:bg-surface-2'
+              ? 'bg-accent-soft text-accent shadow-sm'
+              : 'text-text-muted hover:bg-surface-2 hover:text-text'
           }`}
         >
-          {m}
+          {MODULE_ICONS[m]}
+          <span>{m}</span>
         </button>
       ))}
     </div>
@@ -614,7 +677,7 @@ function MainApp() {
       {/* Top bar — module switcher on the left, global sync pill on
           the right. Both share the bar so neither floats in dead
           space. */}
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-2 py-1">
+      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2">
         <ModuleSwitch
           module={module}
           onChange={requestModule}
