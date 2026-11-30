@@ -8,8 +8,13 @@ context-specific options. Preferences persist locally via
 
 ## Appearance
 
-- **Theme & accent** — a dark-first monochrome theme with a single
+- **Theme & accent** — the Soft Focus theme comes in a warm neutral light
+  mode and a matching warm charcoal/olive-neutral dark mode, with a single
   user-pickable accent colour ([`services/theme.ts`](/architecture/services)).
+- **Light & dark tuning** — independent brightness and contrast sliders for
+  the light and dark themes. Values are saved separately, snap to 5% steps,
+  and preview immediately on the active theme. Contrast is applied around a
+  mid-lightness pivot so text stays legible without a whole-page filter.
 - **Inactive-zone fade** — panes you aren't focused on can dim to keep your
   attention on the active zone (`InactiveOpacitySettings`,
   `services/inactiveOpacity.ts`). Each module stores its own values: Tasks
