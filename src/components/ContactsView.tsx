@@ -2,6 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { DragEvent as ReactDragEvent } from 'react'
 import type { CollectionInfo, ContactItem, VCard } from '../types'
 import {
+  buildFolderRows,
+  collectionLeafName,
+  readCollapsedSet,
+  toggleCollapsed,
+  writeCollapsedSet,
+} from '../services/collectionFolders'
+import {
   createAddressBook,
   createContact,
   deleteCollection,
@@ -250,6 +257,8 @@ const HIDE_GROUPS_KEY = 'ete-sthetic.contacts.hideGroups'
 // Persisted across restarts — unlike the calendar's session-only hidden
 // set — because an archive book is meant to stay collapsed indefinitely.
 const HIDDEN_BOOKS_KEY = 'ete-sthetic.contacts.hiddenBooks'
+const CONTACTS_FOLDERS_COLLAPSED_KEY =
+  'ete-sthetic.contacts.sidebarFolders.collapsed'
 
 function readHiddenBooks(): Set<string> {
   try {
@@ -451,6 +460,14 @@ export function ContactsView({
     () => readHiddenBooks(),
   )
   const [showHiddenBooks, setShowHiddenBooks] = useState(false)
+  const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(
+    () => readCollapsedSet(CONTACTS_FOLDERS_COLLAPSED_KEY),
+  )
+  const toggleFolder = useCallback((key: string) => {
+    const next = toggleCollapsed(collapsedFolders, key)
+    writeCollapsedSet(CONTACTS_FOLDERS_COLLAPSED_KEY, next)
+    setCollapsedFolders(next)
+  }, [collapsedFolders])
   const toggleBookHidden = useCallback(
     (uid: string) => {
       setHiddenBooksState((prev) => {
@@ -938,6 +955,29 @@ export function ContactsView({
     () => books.filter((b) => hiddenBooks.has(b.uid)),
     [books, hiddenBooks],
   )
+  // Virtual folders derived from '::' in address-book names. Pure UI; the
+  // real UIDs and raw full names are still used for selection, drag/drop and
+  // CRUD. Folders are only rendered in the visible and (when expanded) hidden
+  // book lists.
+  const visibleBookRows = useMemo(
+    () => buildFolderRows(visibleBooks, collapsedFolders),
+    [visibleBooks, collapsedFolders],
+  )
+  const hiddenBookRows = useMemo(
+    () => buildFolderRows(hiddenBooksList, collapsedFolders),
+    [hiddenBooksList, collapsedFolders],
+  )
+  // Real visible books that are not inside a collapsed folder — these are the
+  // only rows keyboard navigation may select.
+  const navigableBookUids = useMemo(() => {
+    const rows = buildFolderRows(visibleBooks, collapsedFolders)
+    return rows
+      .filter(
+        (r): r is { type: 'collection'; collection: CollectionInfo } =>
+          r.type === 'collection',
+      )
+      .map((r) => r.collection.uid)
+  }, [visibleBooks, collapsedFolders])
   const bookNameByUid = useMemo(
     () => new Map((addressBooks ?? []).map((b) => [b.uid, b.name])),
     [addressBooks],
@@ -1722,8 +1762,10 @@ export function ContactsView({
         // (mirrors the tasks sidebar). From the list zone (or anywhere
         // else by default), they walk the contact list.
         if (focusZone === 'books') {
-          // "All contacts" is the first row, then the real books.
-          const list = [ALL_BOOKS, ...books.map((b) => b.uid)]
+          // "All contacts" is the first row, then the real visible books.
+          // Folder rows and children inside collapsed folders are not
+          // selectable, so they are excluded from the nav list.
+          const list = [ALL_BOOKS, ...navigableBookUids]
           e.preventDefault()
           const idx = list.indexOf(activeBook ?? '')
           const delta = e.key === 'ArrowDown' ? 1 : -1
@@ -1758,7 +1800,7 @@ export function ContactsView({
     startEdit,
     focusZone,
     adjustZoom,
-    books,
+    navigableBookUids,
     activeBook,
     selectBook,
     globalSearchOpen,
@@ -1837,8 +1879,41 @@ export function ContactsView({
               )}
             </div>
           )}
-          {visibleBooks.map((b) =>
-            bookDraft?.mode === 'rename' && bookDraft.uid === b.uid ? (
+          {visibleBookRows.map((row) => {
+            if (row.type === 'folder') {
+              const expanded = !collapsedFolders.has(row.key)
+              return (
+                <button
+                  key={`folder-${row.key}`}
+                  type="button"
+                  onClick={() => toggleFolder(row.key)}
+                  aria-expanded={expanded}
+                  title={`${row.label} (${row.children.length})`}
+                  className="group mb-0.5 flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-sm text-text-muted hover:bg-surface-2 hover:text-text"
+                >
+                  <span
+                    aria-hidden
+                    className={`shrink-0 text-[10px] text-text-faint transition-transform ${
+                      expanded ? '' : '-rotate-90'
+                    }`}
+                  >
+                    ▾
+                  </span>
+                  <span className="min-w-0 flex-1 truncate font-medium">
+                    {row.label}
+                  </span>
+                  <span className="shrink-0 text-[10px] tabular-nums text-text-faint">
+                    {row.children.length}
+                  </span>
+                </button>
+              )
+            }
+
+            const b = row.collection
+            const isChild = row.isChild === true
+            const rowPad = isChild ? 'pl-5 pr-2' : 'px-2'
+            const doRename = bookDraft?.mode === 'rename' && bookDraft.uid === b.uid
+            return doRename ? (
               <input
                 key={b.uid}
                 autoFocus
@@ -1852,7 +1927,7 @@ export function ContactsView({
                     setBookDraftText('')
                   }
                 }}
-                className="mb-0.5 w-full rounded-md border border-border bg-surface-2 px-2 py-1.5 text-sm text-text outline-none focus:border-border-strong"
+                className={`mb-0.5 w-full rounded-md border border-border bg-surface-2 py-1.5 text-sm text-text outline-none focus:border-border-strong ${rowPad}`}
               />
             ) : (
               // Outer is a div+role rather than a <button> so the pencil
@@ -1896,7 +1971,7 @@ export function ContactsView({
                     ],
                   })
                 }}
-                className={`group mb-0.5 flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors ${
+                className={`group mb-0.5 flex w-full cursor-pointer items-center gap-2 rounded-md py-1.5 text-left text-sm transition-colors ${rowPad} ${
                   dragOverBook === b.uid
                     ? 'ring-1 ring-inset ring-accent bg-accent-soft text-text'
                     : b.uid === activeBook
@@ -1904,7 +1979,9 @@ export function ContactsView({
                       : 'text-text-muted hover:bg-surface-2 hover:text-text'
                 }`}
               >
-                <span className="min-w-0 flex-1 truncate">{b.name}</span>
+                <span className="min-w-0 flex-1 truncate">
+                  {collectionLeafName(b.name)}
+                </span>
                 {syncing.has(b.uid) && (
                   <span className="text-[10px] text-text-faint">↻</span>
                 )}
@@ -1972,8 +2049,8 @@ export function ContactsView({
                   </svg>
                 </button>
               </div>
-            ),
-          )}
+            )
+          })}
           {bookDraft?.mode === 'create' && (
             <input
               autoFocus
@@ -2014,19 +2091,52 @@ export function ContactsView({
                 </span>
               </button>
               {showHiddenBooks &&
-                hiddenBooksList.map((b) => (
-                  <div
-                    key={b.uid}
-                    role="button"
-                    tabIndex={0}
-                    {...dropPropsForBook(b.uid)}
-                    onClick={() => selectBook(b.uid)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault()
-                        selectBook(b.uid)
-                      }
-                    }}
+                hiddenBookRows.map((row) => {
+                  if (row.type === 'folder') {
+                    const expanded = !collapsedFolders.has(row.key)
+                    return (
+                      <button
+                        key={`folder-${row.key}`}
+                        type="button"
+                        onClick={() => toggleFolder(row.key)}
+                        aria-expanded={expanded}
+                        title={`${row.label} (${row.children.length})`}
+                        className="group mb-0.5 flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-sm text-text-faint hover:bg-surface-2 hover:text-text-muted"
+                      >
+                        <span
+                          aria-hidden
+                          className={`shrink-0 text-[10px] transition-transform ${
+                            expanded ? '' : '-rotate-90'
+                          }`}
+                        >
+                          ▾
+                        </span>
+                        <span className="min-w-0 flex-1 truncate font-medium">
+                          {row.label}
+                        </span>
+                        <span className="shrink-0 text-[10px] tabular-nums">
+                          {row.children.length}
+                        </span>
+                      </button>
+                    )
+                  }
+
+                  const b = row.collection
+                  const isChild = row.isChild === true
+                  const rowPad = isChild ? 'pl-5 pr-2' : 'px-2'
+                  return (
+                    <div
+                      key={b.uid}
+                      role="button"
+                      tabIndex={0}
+                      {...dropPropsForBook(b.uid)}
+                      onClick={() => selectBook(b.uid)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          selectBook(b.uid)
+                        }
+                      }}
                     onContextMenu={(e) => {
                       e.preventDefault()
                       setCtxMenu({
@@ -2052,7 +2162,7 @@ export function ContactsView({
                         ],
                       })
                     }}
-                    className={`group mb-0.5 flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-text-faint transition-colors hover:bg-surface-2 ${
+                    className={`group mb-0.5 flex w-full cursor-pointer items-center gap-2 rounded-md py-1.5 text-left text-sm text-text-faint transition-colors hover:bg-surface-2 ${rowPad} ${
                       dragOverBook === b.uid
                         ? 'ring-1 ring-inset ring-accent bg-accent-soft'
                         : b.uid === activeBook
@@ -2060,7 +2170,9 @@ export function ContactsView({
                           : ''
                     }`}
                   >
-                    <span className="min-w-0 flex-1 truncate">{b.name}</span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {collectionLeafName(b.name)}
+                    </span>
                     <button
                       type="button"
                       tabIndex={-1}
@@ -2075,7 +2187,7 @@ export function ContactsView({
                       ↩
                     </button>
                   </div>
-                ))}
+                )})}
             </div>
           )}
         </div>

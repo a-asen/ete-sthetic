@@ -16,6 +16,15 @@ alarms, and conflicting edits.
 The **calendar sidebar** (`CalendarSidebar`) lists your calendars and lets you
 toggle visibility per calendar.
 
+### Virtual folders
+
+Like task lists, calendars whose names contain `::` are grouped into virtual
+folders in the sidebar (e.g. `Work::Meetings` appears under **Work**). The
+folder is pure UI: visibility toggles, locks, default-calendar selection,
+renames, deletes, and imports all operate on the real calendar UID and raw
+full name. While the filter box has a value, folders are forced expanded so
+matches remain visible. Subscriptions stay flat and are never grouped.
+
 ## Creating & editing events
 
 - **Event composer** (`EventComposer`) — create or edit an event: title,

@@ -35,6 +35,7 @@ See [Sync model](/guide/sync) for how these layers interact.
 | Service | Responsibility |
 | ------- | -------------- |
 | **`tree.ts`** {#tree} | Builds the task tree from `PARENT`/`CHILD` reltypes; flags duplicate UIDs. |
+| **`collectionFolders.ts`** | Pure-UI virtual folders from `::` in `CollectionInfo.name`; shared by Tasks, Calendar, and Contacts sidebars. |
 | **`rrule.ts`** | Task recurrence — the regenerate-on-complete roll-forward. |
 | **`recurrence.ts`** / **`recurrence-edit.ts`** | Event `RRULE` expansion and scope-aware (this / this-and-future / all) edits. |
 | **`alarms.ts`** | `VALARM` → desktop notifications. |

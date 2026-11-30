@@ -51,6 +51,14 @@ import {
 } from '../services/syncStatus'
 import { useInactiveOpacities } from '../hooks/useInactiveOpacities'
 import {
+  buildFolderRows,
+  collectionLeafName,
+  readCollapsedSet,
+  toggleCollapsed,
+  writeCollapsedSet,
+  type FolderRow,
+} from '../services/collectionFolders'
+import {
   DEFAULT_TASK_SORT,
   type CollectionInfo,
   type Priority,
@@ -107,6 +115,8 @@ const HIDE_COMPLETED_KEY = 'ete-sthetic.hideCompleted'
 const DETAIL_PINNED_KEY = 'ete-sthetic.detailPanelPinned'
 const SHOW_DELETED_LISTS_KEY = 'ete-sthetic.showDeletedLists'
 const SIDEBAR_SORT_KEY = 'ete-sthetic.sidebarSort'
+const TASKS_SIDEBAR_FOLDERS_COLLAPSED_KEY =
+  'ete-sthetic.tasks.sidebarFolders.collapsed'
 const PHONE_PRIORITY_KEY = 'ete-sthetic.phoneFriendlyPriority'
 
 // Adaptive sync settings (all in minutes; 0 = off/manual). The active
@@ -528,6 +538,14 @@ export function MainView({
   const [listSyncUids, setListSyncUids] = useState<Set<string>>(
     () => new Set(),
   )
+  const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(
+    () => readCollapsedSet(TASKS_SIDEBAR_FOLDERS_COLLAPSED_KEY),
+  )
+  const toggleFolder = useCallback((key: string) => {
+    const next = toggleCollapsed(collapsedFolders, key)
+    writeCollapsedSet(TASKS_SIDEBAR_FOLDERS_COLLAPSED_KEY, next)
+    setCollapsedFolders(next)
+  }, [collapsedFolders])
   const [menu, setMenu] = useState<ContextMenuState | null>(null)
   const newListRef = useRef<HTMLInputElement>(null)
   const renameListRef = useRef<HTMLInputElement>(null)
@@ -1963,6 +1981,35 @@ export function MainView({
       : sortedCollections
   }, [sortedCollections, pendingLists])
 
+  // Virtual folder rendering. In full-width sidebar mode, collections whose
+  // names contain '::' (e.g. Work::General) are grouped under one collapsible
+  // folder per prefix. The folder is pure UI: activeUid, sync maps, move
+  // targets and pickers still use the real collection UIDs and raw full names.
+  // In compact sidebar mode we keep the legacy flat strip to preserve the
+  // narrow-sidebar behaviour.
+  const sidebarFull =
+    (focusZone === 'sidebar' ? sidebarFocusedWidth : sidebarCollapsedWidth) >=
+    SIDEBAR_FULL_THRESHOLD
+  const sidebarRows = useMemo(
+    () =>
+      sidebarFull
+        ? buildFolderRows(displayCollections, collapsedFolders)
+        : (displayCollections ?? []).map((collection) => ({
+            type: 'collection' as const,
+            collection,
+            isChild: false as const,
+          })),
+    [displayCollections, collapsedFolders, sidebarFull],
+  )
+  // Real (non-placeholder) collections that are currently visible and
+  // navigable. Folders and children inside collapsed folders are skipped.
+  const navigableCollections = useMemo(() => {
+    if (!sidebarFull) return sortedCollections ?? []
+    const rows = buildFolderRows(sortedCollections, collapsedFolders)
+    return rows
+      .filter((r): r is Extract<FolderRow, { type: 'collection' }> => r.type === 'collection')
+      .map((r) => r.collection)
+  }, [sortedCollections, collapsedFolders, sidebarFull])
 
   const recentlyCompletedKeys = useMemo(
     () => new Set(recentlyCompleted.keys()),
@@ -2870,12 +2917,11 @@ export function MainView({
         !e.shiftKey &&
         focusZone === 'sidebar' &&
         (e.key === 'ArrowDown' || e.key === 'ArrowUp') &&
-        sortedCollections &&
-        sortedCollections.length > 0
+        navigableCollections.length > 0
       ) {
         if (inTextField) return
         e.preventDefault()
-        const list = sortedCollections
+        const list = navigableCollections
         const idx = list.findIndex((c) => c.uid === activeUid)
         const PAGE = 10
         const next =
@@ -3157,7 +3203,7 @@ export function MainView({
       // and handled above, so nothing competes with typeahead here.
       if (focusZone === 'sidebar' && /^[a-z0-9]$/i.test(e.key)) {
         e.preventDefault()
-        const lists = sortedCollections ?? []
+        const lists = navigableCollections
         if (lists.length > 0) {
           const ch = e.key.toLowerCase()
           const now = Date.now()
@@ -3167,9 +3213,11 @@ export function MainView({
           else if (st.buf.length === 1 && st.buf === ch) buf = ch
           else buf = st.buf + ch
           listTypeaheadRef.current = { buf, time: now }
-          const matches = lists.filter((c) =>
-            (c.name || '').toLowerCase().startsWith(buf),
-          )
+          const matches = lists.filter((c) => {
+            const raw = (c.name || '').toLowerCase()
+            const leaf = collectionLeafName(c.name).toLowerCase()
+            return raw.startsWith(buf) || leaf.startsWith(buf)
+          })
           if (matches.length > 0) {
             let pick = matches[0]
             if (buf.length === 1) {
@@ -3188,7 +3236,7 @@ export function MainView({
       // Ctrl-prefixed and handled at the top of this effect — bare letters
       // are reserved for typeahead.
       if (focusZone === 'sidebar') {
-        const activeCol = sortedCollections?.find((c) => c.uid === activeUid)
+        const activeCol = navigableCollections.find((c) => c.uid === activeUid)
         if (e.key === 'F2' && activeCol && !activeCol.isDeleted) {
           e.preventDefault()
           startRenameList(activeCol)
@@ -3227,12 +3275,8 @@ export function MainView({
         return
       }
 
-      if (
-        focusZone === 'sidebar' &&
-        sortedCollections &&
-        sortedCollections.length > 0
-      ) {
-        const list = sortedCollections
+      if (focusZone === 'sidebar' && navigableCollections.length > 0) {
+        const list = navigableCollections
         const idx = list.findIndex((c) => c.uid === activeUid)
         switch (e.key) {
           case 'ArrowDown': {
@@ -3290,7 +3334,7 @@ export function MainView({
     return () => window.removeEventListener('keydown', handler)
   }, [
     focusZone,
-    sortedCollections,
+    navigableCollections,
     activeUid,
     activeItems,
     activeSort,
@@ -4573,7 +4617,38 @@ export function MainView({
                     {listError}
                   </p>
                 )}
-                {displayCollections?.map((c) => {
+                {sidebarRows.map((row) => {
+                  if (row.type === 'folder') {
+                    const expanded = !collapsedFolders.has(row.key)
+                    return (
+                      <button
+                        key={`folder-${row.key}`}
+                        type="button"
+                        onClick={() => toggleFolder(row.key)}
+                        aria-expanded={expanded}
+                        title={`${row.label} (${row.children.length})`}
+                        className="group flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-sm text-text-muted hover:bg-surface-2 hover:text-text"
+                      >
+                        <span
+                          aria-hidden
+                          className={`shrink-0 text-[10px] text-text-faint transition-transform ${
+                            expanded ? '' : '-rotate-90'
+                          }`}
+                        >
+                          ▾
+                        </span>
+                        <span className="min-w-0 flex-1 truncate font-medium">
+                          {row.label}
+                        </span>
+                        <span className="shrink-0 text-[10px] tabular-nums text-text-faint">
+                          {row.children.length}
+                        </span>
+                      </button>
+                    )
+                  }
+
+                  const c = row.collection
+                  const isChild = row.isChild === true
                   const isActive = c.uid === activeUid
                   const items = itemsByUid.get(c.uid)
                   const counts = items ? countTasks(items) : null
@@ -4586,12 +4661,17 @@ export function MainView({
                   const sidebarHot = isActive && focusZone === 'sidebar'
                   const deleted = c.isDeleted === true
                   const baseTitle = deleted ? `${c.name} (deleted)` : c.name
+                  const rowPad = !showFull
+                    ? 'px-1 justify-center'
+                    : isChild
+                      ? 'pl-5 pr-2 justify-start'
+                      : 'px-2 justify-start'
                   if (renamingListUid === c.uid && showFull) {
                     return (
                       <div
                         key={c.uid}
                         data-collection-uid={c.uid}
-                        className="flex w-full items-center gap-2 px-2 py-1"
+                        className={`flex w-full items-center gap-2 py-1 ${rowPad}`}
                       >
                         <span
                           aria-hidden
@@ -4691,9 +4771,7 @@ export function MainView({
                               ? `${baseTitle} — ${failed}`
                               : baseTitle
                       }
-                      className={`group flex w-full items-center gap-2 rounded-md py-1.5 text-left text-sm transition-colors ${
-                        showFull ? 'px-2 justify-start' : 'px-1 justify-center'
-                      } ${
+                      className={`group flex w-full items-center gap-2 rounded-md py-1.5 text-left text-sm transition-colors ${rowPad} ${
                         isActive
                           ? sidebarHot
                             ? 'bg-accent-soft text-text ring-1 ring-accent/40'
@@ -4719,7 +4797,7 @@ export function MainView({
                             deleted ? 'line-through' : ''
                           }`}
                         >
-                          {c.name}
+                          {collectionLeafName(c.name)}
                         </span>
                       )}
                       {listSyncing ? (
