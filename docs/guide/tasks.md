@@ -96,6 +96,27 @@ occurrences as separate rows: completing a recurring task rolls its `DUE`/
 lives in [`services/rrule.ts`](/architecture/services). Use the
 [recurrence editor](/guide/calendar#recurrence) to set or change the rule.
 
+## Virtual folders
+
+List names that contain `::` are rendered as virtual folders in the sidebar.
+`Work::General`, `Work::MW_sleep_eeg`, and `Work::itep` all appear under one
+collapsible **Work** folder, while a plain list named `Work` stays at the top
+level. The folder is purely visual: there is no `Work` collection on the
+server, no parent/child collection mapping, and no migration. Every operation
+— sync, move, delete, rename — still uses the collection's real UID and raw
+full name. Only the sidebar label becomes the leaf after the first `::`.
+
+- Grouping is case-insensitive and one level only; `Work::A` and `work::B`
+  share a folder, and `Work::Sub::Leaf` puts `Sub::Leaf` under `Work`.
+- Names like `Work::` or `::General` (empty folder or leaf after trimming) are
+  treated as ordinary ungrouped lists rather than hidden.
+- Folder rows can be expanded and collapsed; the state is saved per module in
+  `localStorage` and defaults to expanded.
+- In the compact sidebar (narrow width), folders are flattened so the strip
+  stays readable.
+
+The helper lives in [`services/collectionFolders.ts`](/architecture/services).
+
 ## Related
 
 - [Keybindings reference](/reference/keybindings)

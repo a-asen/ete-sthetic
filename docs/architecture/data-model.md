@@ -30,6 +30,12 @@ interface CollectionInfo {
 }
 ```
 
+The `name` field is the raw collection display name. A `::` in the name is
+interpreted by the UI as a virtual folder delimiter (one level only): the text
+before the first `::` becomes a collapsible folder label, and the remainder is
+the leaf shown under it. There is no separate folder entity, no parent
+collection, and no change to how the name is stored or sent to the server.
+
 ## VTODO {#vtodo}
 
 `VTodo` models a task. Highlights:

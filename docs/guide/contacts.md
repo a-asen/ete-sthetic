@@ -15,6 +15,16 @@ lossless, hand-rolled parser and a full editor.
 - **Contact card** (`ContactCard`) — the read view for a selected contact.
 - **Contact editor** (`ContactEditor`) — the edit view.
 
+### Virtual folders
+
+Address-book names containing `::` are grouped into virtual folders in the
+sidebar, with the same rules as task/calendar lists: one level only,
+case-insensitive grouping, first-seen casing for the folder label, and no
+server-side parent collection. The **All contacts** row stays first, above any
+folders. Keyboard navigation skips folder rows and any real book hidden inside
+a collapsed folder. The expanded **Hidden** section also applies folder
+rendering for consistency.
+
 Panes are resizable, and zoom is remembered per zone (`Ctrl/Cmd` `+` / `-` /
 `0`). Use **←/→** to move between the panes — address books, contact list,
 and contact card — the same horizontal navigation as the tasks module

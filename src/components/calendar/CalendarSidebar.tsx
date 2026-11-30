@@ -1,5 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CollectionInfo } from '../../types'
+import {
+  buildFolderRows,
+  collectionLeafName,
+  readCollapsedSet,
+  toggleCollapsed,
+  writeCollapsedSet,
+} from '../../services/collectionFolders'
 import { ContextMenu, type ContextMenuState } from '../ContextMenu'
 import { formatSyncAge } from '../../services/syncStatus'
 import {
@@ -169,6 +176,32 @@ export function CalendarSidebar({
   // Typeahead filter for the calendar list. Stays empty by default; on
   // typing, only matching rows render. Case-insensitive substring.
   const [filter, setFilter] = useState('')
+
+  // Virtual collection folders derived from '::' in calendar names. Pure UI;
+  // all calendar operations (toggle, lock, default, rename, delete) still use
+  // the real UID and raw full name.
+  const CALENDAR_FOLDERS_COLLAPSED_KEY =
+    'ete-sthetic.calendar.sidebarFolders.collapsed'
+  const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(
+    () => readCollapsedSet(CALENDAR_FOLDERS_COLLAPSED_KEY),
+  )
+  const toggleFolder = (key: string) => {
+    const next = toggleCollapsed(collapsedFolders, key)
+    writeCollapsedSet(CALENDAR_FOLDERS_COLLAPSED_KEY, next)
+    setCollapsedFolders(next)
+  }
+  const filteredCalendars = useMemo(() => {
+    if (!calendars) return null
+    const term = filter.trim().toLowerCase()
+    return term
+      ? calendars.filter((c) => c.name.toLowerCase().includes(term))
+      : calendars
+  }, [calendars, filter])
+  const forceExpanded = filter.trim().length > 0
+  const calendarRows = useMemo(
+    () => buildFolderRows(filteredCalendars, collapsedFolders, forceExpanded),
+    [filteredCalendars, collapsedFolders, forceExpanded],
+  )
 
   // Tick so the "Synced … ago" label stays current without a sync.
   const [now, setNow] = useState(() => Date.now())
@@ -534,13 +567,39 @@ export function CalendarSidebar({
         {calendars === null && (
           <div className="text-xs text-text-faint">Loading…</div>
         )}
-        {calendars
-          ?.filter(
-            (c) =>
-              !filter.trim() ||
-              c.name.toLowerCase().includes(filter.trim().toLowerCase()),
-          )
-          .map((c) => {
+        {calendarRows.map((row) => {
+          if (row.type === 'folder') {
+            const expanded = forceExpanded || !collapsedFolders.has(row.key)
+            return (
+              <button
+                key={`folder-${row.key}`}
+                type="button"
+                onClick={() => toggleFolder(row.key)}
+                aria-expanded={expanded}
+                title={`${row.label} (${row.children.length})`}
+                className="group flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-sm text-text-muted hover:bg-surface-2 hover:text-text"
+              >
+                <span
+                  aria-hidden
+                  className={`shrink-0 text-[10px] text-text-faint transition-transform ${
+                    expanded ? '' : '-rotate-90'
+                  }`}
+                >
+                  ▾
+                </span>
+                <span className="min-w-0 flex-1 truncate font-medium">
+                  {row.label}
+                </span>
+                <span className="shrink-0 text-[10px] tabular-nums text-text-faint">
+                  {row.children.length}
+                </span>
+              </button>
+            )
+          }
+
+          const c = row.collection
+          const isChild = row.isChild === true
+          const rowPad = isChild ? 'pl-5 pr-1.5' : 'px-1.5'
           const on = !hidden.has(c.uid)
           const isDefault = c.uid === defaultCalUid
           const isLocked = locked.has(c.uid)
@@ -551,13 +610,13 @@ export function CalendarSidebar({
             return (
               <div
                 key={c.uid}
-                className="flex items-center gap-2 rounded-md px-1.5 py-1 text-sm text-text-faint"
+                className={`flex items-center gap-2 rounded-md py-1 text-sm text-text-faint ${rowPad}`}
               >
                 <span aria-hidden className="shrink-0 px-0.5">
                   🗑
                 </span>
                 <span className="min-w-0 flex-1 truncate line-through">
-                  {c.name || '(untitled)'}
+                  {collectionLeafName(c.name) || '(untitled)'}
                 </span>
                 <span className="shrink-0 text-[10px] uppercase tracking-wider">
                   deleted
@@ -569,7 +628,7 @@ export function CalendarSidebar({
             <div
               key={c.uid}
               onContextMenu={(e) => openCalMenu(e, c)}
-              className="group flex items-center gap-1 rounded-md px-1.5 py-1 text-sm hover:bg-surface-2"
+              className={`group flex items-center gap-1 rounded-md py-1 text-sm hover:bg-surface-2 ${rowPad}`}
             >
               {/* Visibility toggle as an explicit checkbox-role element.
                   Using onClick (primary-button only) instead of a
@@ -655,7 +714,7 @@ export function CalendarSidebar({
                           : 'text-text-faint'
                     }`}
                   >
-                    {c.name}
+                    {collectionLeafName(c.name)}
                   </span>
                 )}
               </div>
