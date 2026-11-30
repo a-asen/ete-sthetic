@@ -36,6 +36,12 @@ import {
   writeAutoSyncMin,
 } from '../services/autoSync'
 import {
+  DEFAULT_ICON_SCALE,
+  ICON_SCALE_CHANGED_EVENT,
+  readIconScale,
+  writeIconScale,
+} from '../services/iconScale'
+import {
   MODULE_FLAGS_CHANGED_EVENT,
   readLaunchModule,
   readModuleEnabled,
@@ -118,6 +124,15 @@ export function GlobalSettings({
     window.addEventListener(THEME_CALIBRATIONS_CHANGED_EVENT, refresh)
     return () =>
       window.removeEventListener(THEME_CALIBRATIONS_CHANGED_EVENT, refresh)
+  }, [])
+
+  // Global icon scale. Initialises from the service and stays in sync with
+  // changes from other settings windows via the custom event.
+  const [iconScale, setIconScale] = useState<number>(readIconScale)
+  useEffect(() => {
+    const refresh = () => setIconScale(readIconScale())
+    window.addEventListener(ICON_SCALE_CHANGED_EVENT, refresh)
+    return () => window.removeEventListener(ICON_SCALE_CHANGED_EVENT, refresh)
   }, [])
 
   useEffect(() => {
@@ -314,6 +329,42 @@ export function GlobalSettings({
               calibration={darkCalib}
               onChange={(patch) => updateCalibration('dark', patch)}
             />
+          </div>
+        </div>
+
+        <div className="px-3 py-2">
+          <p className="mb-1 text-[11px] font-medium text-text-muted">
+            Icon size
+          </p>
+          <p className="mb-2 text-[10px] leading-relaxed text-text-faint">
+            Scales icons and their button targets independently of pane zoom.
+            Full artwork stays proportional and unclipped.
+          </p>
+          <div className="flex items-center gap-3">
+            <div className="flex-1">
+              <Slider
+                label="Icon scale"
+                value={Math.round(iconScale * 100)}
+                min={75}
+                max={150}
+                step={5}
+                onChange={(v) => {
+                  const next = v / 100
+                  writeIconScale(next)
+                  setIconScale(next)
+                }}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                writeIconScale(DEFAULT_ICON_SCALE)
+                setIconScale(DEFAULT_ICON_SCALE)
+              }}
+              className="text-[10px] text-text-faint transition-colors hover:text-text-muted"
+            >
+              Reset
+            </button>
           </div>
         </div>
 

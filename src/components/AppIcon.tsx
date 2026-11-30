@@ -1,3 +1,7 @@
+// Inline SVG icons used throughout the app. Some paths are derived from
+// Lucide (ISC) / Feather (MIT); see the root NOTICE file for full license
+// text and attribution.
+
 export type AppIconName =
   | 'home'
   | 'tasks'
@@ -10,12 +14,31 @@ export type AppIconName =
   | 'plus'
   | 'sliders'
   | 'help'
+  | 'pin'
+  | 'pinOff'
 
 interface AppIconProps {
   name: AppIconName
   className?: string
   spin?: boolean
+  filled?: boolean
 }
+
+const PIN_PATH = (
+  <>
+    <path d="M12 17v5" />
+    <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+  </>
+)
+
+const PIN_OFF_PATH = (
+  <>
+    <path d="M12 17v5" />
+    <path d="M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89" />
+    <path d="m2 2 20 20" />
+    <path d="M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11" />
+  </>
+)
 
 const ICON_PATHS: Record<AppIconName, React.ReactNode> = {
   home: (
@@ -83,23 +106,27 @@ const ICON_PATHS: Record<AppIconName, React.ReactNode> = {
       <path d="M12 17h.01" />
     </>
   ),
+  pin: PIN_PATH,
+  pinOff: PIN_OFF_PATH,
 }
 
-export function AppIcon({ name, className, spin }: AppIconProps) {
+export function AppIcon({ name, className, spin, filled }: AppIconProps) {
   return (
     <svg
       viewBox="0 0 24 24"
-      fill="none"
+      fill={filled ? 'currentColor' : 'none'}
       stroke="currentColor"
       strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"
+      preserveAspectRatio="xMidYMid meet"
       className={[
         'shrink-0',
         spin ? 'animate-spin' : '',
         className || 'h-5 w-5',
       ].join(' ')}
       aria-hidden="true"
+      style={{ zoom: 'var(--app-icon-scale, 1)' }}
     >
       {ICON_PATHS[name]}
     </svg>

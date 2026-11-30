@@ -21,6 +21,9 @@ context-specific options. Preferences persist locally via
   keeps the classic fade, while Contacts defaults to 100% (no fade).
 - **Per-zone zoom** — each pane remembers its own zoom, adjusted with
   `Ctrl/Cmd` `+` / `-` / `0`.
+- **Icon scale** — scales all icons rendered through `AppIcon` and their
+  button targets independently of pane zoom. Stored globally and previewed immediately.
+  Clamped to 75–150% in 5% steps.
 
 ## Modules
 

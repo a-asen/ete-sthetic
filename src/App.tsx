@@ -118,7 +118,7 @@ function ModuleSwitch({
           key={m}
           onClick={() => onChange(m)}
           aria-pressed={module === m}
-          className={`flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-medium capitalize transition-colors ${
+          className={`flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-medium capitalize transition-colors ${
             module === m
               ? 'bg-accent-soft text-accent shadow-sm'
               : 'text-text-muted hover:bg-surface-2 hover:text-text'
@@ -624,7 +624,7 @@ function MainApp() {
             onClick={() => setSettingsOpen(true)}
             aria-label="Settings"
             title="Settings (appearance, modules, account)"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text"
+            className="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text"
           >
             <AppIcon name="settings" className="h-5 w-5" />
           </button>

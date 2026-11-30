@@ -4409,7 +4409,7 @@ export function MainView({
                             : 'Sync all lists'
                         }
                         aria-label="Sync all lists"
-                        className="flex h-8 shrink-0 items-center justify-center gap-1 rounded-md border border-border px-2 text-xs text-text-faint transition-colors hover:border-border-strong hover:text-text-muted disabled:cursor-not-allowed"
+                        className="flex min-h-8 shrink-0 items-center justify-center gap-1 rounded-md border border-border px-2 text-xs text-text-faint transition-colors hover:border-border-strong hover:text-text-muted disabled:cursor-not-allowed"
                       >
                         <AppIcon
                           name="sync"
@@ -4427,7 +4427,7 @@ export function MainView({
                         onClick={startCreateList}
                         title="New list"
                         aria-label="New list"
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border text-text-faint transition-colors hover:border-border-strong hover:text-text-muted"
+                        className="flex min-h-8 min-w-8 shrink-0 items-center justify-center rounded-md border border-border text-text-faint transition-colors hover:border-border-strong hover:text-text-muted"
                       >
                         <AppIcon name="plus" className="h-4 w-4" />
                       </button>
@@ -4514,7 +4514,7 @@ export function MainView({
                         aria-expanded={sidebarSettingsOpen}
                         aria-label="List settings"
                         title="List settings (sort, show deleted)"
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border text-text-faint transition-colors hover:border-border-strong hover:text-text-muted"
+                        className="flex min-h-8 min-w-8 shrink-0 items-center justify-center rounded-md border border-border text-text-faint transition-colors hover:border-border-strong hover:text-text-muted"
                       >
                         <AppIcon name="sliders" className="h-4 w-4" />
                       </button>
@@ -4995,7 +4995,7 @@ export function MainView({
                   : 'Force sync — re-fetch this list from the server'
               }
               aria-label="Force sync"
-              className="flex h-9 w-9 items-center justify-center rounded-md border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex min-h-9 min-w-9 items-center justify-center rounded-md border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
             >
               <AppIcon
                 name="sync"
@@ -5010,7 +5010,7 @@ export function MainView({
                 aria-expanded={filterOpen}
                 aria-pressed={isFilterActive(filter)}
                 title="Filter (Ctrl+F)"
-                className={`relative flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-sm transition-colors ${
+                className={`relative flex min-h-9 items-center gap-1.5 rounded-md border px-2.5 text-sm transition-colors ${
                   isFilterActive(filter)
                     ? 'border-accent/40 bg-accent-soft text-text'
                     : 'border-border text-text-muted hover:border-border-strong hover:text-text'
@@ -5051,7 +5051,7 @@ export function MainView({
                 aria-expanded={sortOpen}
                 aria-pressed={activeSort.sort !== DEFAULT_TASK_SORT.sort}
                 title={`Sort tasks (s) — ${activeSort.sort}${activeSort.reverse ? ' ↓' : ''}`}
-                className={`flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                className={`flex min-h-9 items-center gap-1.5 rounded-md border px-2.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                   activeSort.sort !== DEFAULT_TASK_SORT.sort ||
                   activeSort.reverse
                     ? 'border-accent/40 bg-accent-soft text-text'
@@ -5085,7 +5085,7 @@ export function MainView({
                 aria-expanded={settingsOpen}
                 aria-label="Settings"
                 title="Settings"
-                className="flex h-9 w-9 items-center justify-center rounded-md border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text"
+                className="flex min-h-9 min-w-9 items-center justify-center rounded-md border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text"
               >
                 <AppIcon name="settings" className="h-4.5 w-4.5" />
               </button>
@@ -5131,7 +5131,7 @@ export function MainView({
               onClick={() => setShowKeybindings(true)}
               title="Keyboard shortcuts (?)"
               aria-label="Keyboard shortcuts"
-              className="flex h-9 w-9 items-center justify-center rounded-md border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text"
+              className="flex min-h-9 min-w-9 items-center justify-center rounded-md border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text"
             >
               <AppIcon name="help" className="h-4.5 w-4.5" />
             </button>

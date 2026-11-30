@@ -14,6 +14,7 @@ import { RecurrenceEditor } from './RecurrenceEditor'
 import { useInactiveOpacities } from '../hooks/useInactiveOpacities'
 import { useUndoableValue } from '../hooks/useUndoableValue'
 import { registerUnsavedGuard } from '../services/unsavedGuard'
+import { AppIcon } from './AppIcon'
 
 interface Props {
   task: TaskItem | null
@@ -705,24 +706,17 @@ export function DetailPanel({
                     : 'Pin — keep the panel visible when not focused'
                 }
                 aria-label={pinned ? 'Unpin detail panel' : 'Pin detail panel'}
-                className={`flex h-6 w-6 items-center justify-center rounded-md border text-[11px] transition-colors ${
+                className={`flex min-h-9 min-w-9 items-center justify-center rounded-md border text-[11px] transition-colors ${
                   pinned
-                    ? 'border-accent/40 bg-accent-soft text-text'
+                    ? 'border-accent/40 bg-accent-soft text-accent'
                     : 'border-border text-text-faint hover:border-border-strong hover:text-text-muted'
                 }`}
               >
-                <svg
-                  viewBox="0 0 16 16"
-                  className="h-3 w-3"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden
-                >
-                  <path d="M10 2l4 4-3 1-2 4-1-1-4 4 0-1-2-2 1 0 4-4-1-1 4-2z" />
-                </svg>
+                <AppIcon
+                  name={pinned ? 'pin' : 'pinOff'}
+                  filled={pinned}
+                  className="h-5 w-5"
+                />
               </button>
             </div>
           </div>

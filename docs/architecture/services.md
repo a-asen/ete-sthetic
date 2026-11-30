@@ -60,6 +60,7 @@ See [Sync model](/guide/sync) for how these layers interact.
 | **`inactiveOpacity.ts`** | Inactive-zone fade settings. |
 | **`settingsSections.ts`** | Declarative settings-window section registry. |
 | **`hints.ts`** | Contextual hint/tip state. |
+| **`iconScale.ts`** | Global icon scale (75–150%, 5% steps). Applies `--app-icon-scale` to `<html>` and broadcasts a change event so multiple settings windows stay in sync. |
 
 ::: tip Keeping this accurate
 This project ships a [graphify](https://github.com/) knowledge graph under
