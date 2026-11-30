@@ -35,6 +35,7 @@ import {
   setModuleSyncFailed,
   setModuleSyncing,
 } from '../services/syncStatus'
+import { onCollectionChanged } from '../services/windowSync'
 import { useInactiveOpacities } from '../hooks/useInactiveOpacities'
 import { ContactCard, Avatar } from './contacts/ContactCard'
 import { ContactEditor } from './contacts/ContactEditor'
@@ -930,6 +931,32 @@ export function ContactsView({
     () => registerSyncAllHandler('contacts', syncAllBooks),
     [syncAllBooks],
   )
+
+  // Cross-window invalidation: when another ete-sthetic window writes to an
+  // address book we already have cached, delta-sync that book. Broadcasts
+  // only fire after successful writes, so this cannot ping-pong.
+  useEffect(() => {
+    let cancelled = false
+    let cleanup: (() => void) | undefined
+    onCollectionChanged('contacts', (uid) => {
+      if (cancelled) return
+      if (!getContactMemory().contactsByBook.has(uid)) return
+      void syncBook(uid)
+    }).then(
+      (unlisten) => {
+        if (cancelled) unlisten()
+        else cleanup = unlisten
+      },
+      () => {
+        // Event plumbing unavailable — next periodic/focus refresh covers it.
+      },
+    )
+    return () => {
+      cancelled = true
+      cleanup?.()
+    }
+  }, [syncBook])
+
   // A clock that ticks every 30s so the per-book "synced N ago" stamps
   // stay fresh without each one owning a timer. Lazy-initialised (not a
   // bare Date.now() in render) to keep the lint purity rules happy.

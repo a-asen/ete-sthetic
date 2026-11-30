@@ -10,9 +10,11 @@ import { invoke } from '@tauri-apps/api/core'
 //
 // Each window runs its own syncs against the same etebase account
 // independently; state does NOT cross the window boundary (the in-
-// memory caches are per-JS-context). This is by design for "calendar
-// on the second monitor" — the two windows show different modules, so
-// cache divergence is harmless.
+// memory caches are per-JS-context). Lightweight cross-window
+// invalidation is handled by windowSync.ts: after a successful write,
+// the mutating window broadcasts the affected collection uid so other
+// windows can delta-sync their cached copy. Cold/unopened collections
+// stay cold until the user navigates to them.
 //
 // Returns void on success; throws on unknown module / window-creation
 // failure. Callers treat this as fire-and-forget and surface the error

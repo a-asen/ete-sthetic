@@ -24,6 +24,7 @@ import {
 } from './vevent'
 import { parseVCard, serializeVCard } from './vcard'
 import { clearSession, loadSession, saveSession } from './store'
+import { emitCollectionChanged } from './windowSync'
 import { clearAllSnapshots } from './snapshots'
 import { clearAllCalSnapshots } from './calsnapshot'
 import { clearAllSubSnapshots } from './icsSubscriptionSnapshot'
@@ -343,6 +344,7 @@ export async function createTask(
 
   const todo = parseVTodo(raw)
   if (!todo) throw new Error('Built VTODO failed to parse')
+  emitCollectionChanged('tasks', collectionUid)
   return { itemUid: item.uid, todo }
 }
 
@@ -363,6 +365,7 @@ export async function createTaskFrom(
 
   const todo = parseVTodo(raw)
   if (!todo) throw new Error('Built VTODO failed to parse')
+  emitCollectionChanged('tasks', collectionUid)
   return { itemUid: item.uid, todo }
 }
 
@@ -395,6 +398,7 @@ export async function createTasksBatch(
   for (const item of items) {
     itemHandles.set(itemKey(collectionUid, item.uid), item)
   }
+  emitCollectionChanged('tasks', collectionUid)
   return results
 }
 
@@ -420,6 +424,7 @@ export function updateTask(
 
     const todo = parseVTodo(newRaw)
     if (!todo) throw new Error('Updated VTODO failed to parse')
+    emitCollectionChanged('tasks', collectionUid)
     return { itemUid: item.uid, todo }
   })
 }
@@ -446,6 +451,7 @@ export function updateTaskRaw(
     await im.transaction([item])
 
     if (!todo) throw new Error('Saved content still could not be parsed')
+    emitCollectionChanged('tasks', collectionUid)
     return { itemUid: item.uid, todo }
   })
 }
@@ -481,6 +487,7 @@ export async function deleteTasks(
   for (const uid of itemUids) {
     itemHandles.delete(itemKey(collectionUid, uid))
   }
+  emitCollectionChanged('tasks', collectionUid)
 }
 
 export async function deleteTask(
@@ -593,6 +600,11 @@ export async function moveTasksToCollection(
     stuck = await stillPresent()
   }
   if (stuck.length > 0) {
+    // The destination commit (and possibly some source deletes) already
+    // landed, so other windows must reconcile even though the move reports
+    // incomplete. Silent divergence would persist until the next cadence.
+    emitCollectionChanged('tasks', sourceCollectionUid)
+    emitCollectionChanged('tasks', destCollectionUid)
     // Surface loudly. The caller rolls the source list back (the items
     // ARE still on the server) and shows this message; the destination
     // copies remain, so the user can retry the stragglers.
@@ -606,6 +618,8 @@ export async function moveTasksToCollection(
   for (const uid of itemUids) {
     itemHandles.delete(itemKey(sourceCollectionUid, uid))
   }
+  emitCollectionChanged('tasks', sourceCollectionUid)
+  emitCollectionChanged('tasks', destCollectionUid)
 
   // Re-parse the moved VTODOs so the caller can splice them straight
   // into its in-memory itemsByUid for the destination collection.
@@ -772,6 +786,7 @@ export async function createEvent(
   itemHandles.set(itemKey(collectionUid, item.uid), item)
   const event = parseVEvent(raw)
   if (!event) throw new Error('Built VEVENT failed to parse')
+  emitCollectionChanged('calendar', collectionUid)
   return { itemUid: item.uid, event }
 }
 
@@ -829,6 +844,7 @@ export function updateEvent(
     }
     const event = parseVEvent(newRaw)
     if (!event) throw new Error('Updated VEVENT failed to parse')
+    emitCollectionChanged('calendar', collectionUid)
     return { itemUid: item.uid, event }
   })
 }
@@ -850,6 +866,7 @@ export function forceUpdateEvent(
     await im.transaction([item])
     itemHandles.set(itemKey(collectionUid, itemUid), item)
     if (!event) throw new Error('Local VEVENT failed to parse')
+    emitCollectionChanged('calendar', collectionUid)
     return { itemUid: item.uid, event }
   })
 }
@@ -877,6 +894,7 @@ export function replaceEventRaw(
       throw new EventConflictError(collectionUid, itemUid, raw, serverRaw)
     }
     if (!parsed) throw new Error('VEVENT failed to parse')
+    emitCollectionChanged('calendar', collectionUid)
     return { itemUid: item.uid, event: parsed }
   })
 }
@@ -896,6 +914,7 @@ export async function createEventRaw(
   )
   await im.transaction([item])
   itemHandles.set(itemKey(collectionUid, item.uid), item)
+  emitCollectionChanged('calendar', collectionUid)
   return { itemUid: item.uid, event }
 }
 
@@ -927,6 +946,7 @@ export async function deleteEvent(
   const im = await getItemManager(collectionUid)
   await im.transaction([item])
   itemHandles.delete(itemKey(collectionUid, itemUid))
+  emitCollectionChanged('calendar', collectionUid)
 }
 
 // Move one event to another calendar. Same copy-then-delete strategy as
@@ -993,6 +1013,8 @@ export async function moveEventToCollection(
       await sourceIm.batch([retry])
     }
     if (await stillThere()) {
+      emitCollectionChanged('calendar', sourceCollectionUid)
+      emitCollectionChanged('calendar', destCollectionUid)
       throw new Error(
         'Move incomplete: the event is still in the source calendar on the ' +
           'server (a copy was created in the destination). Re-open the ' +
@@ -1001,6 +1023,9 @@ export async function moveEventToCollection(
     }
   }
   itemHandles.delete(itemKey(sourceCollectionUid, itemUid))
+
+  emitCollectionChanged('calendar', sourceCollectionUid)
+  emitCollectionChanged('calendar', destCollectionUid)
 
   const event = parseVEvent(content)
   if (!event) throw new Error('Moved VEVENT failed to parse')
@@ -1116,6 +1141,7 @@ export async function createContact(
   itemHandles.set(itemKey(collectionUid, item.uid), item)
   const parsed = parseVCard(raw)
   if (!parsed) throw new Error('Built vCard failed to parse')
+  emitCollectionChanged('contacts', collectionUid)
   return { itemUid: item.uid, card: parsed, mtime }
 }
 
@@ -1141,6 +1167,7 @@ export function updateContact(
     const meta = item.getMeta<Record<string, unknown>>()
     const mtime =
       typeof meta.mtime === 'number' ? (meta.mtime as number) : Date.now()
+    emitCollectionChanged('contacts', collectionUid)
     return { itemUid: item.uid, card: parsed, mtime }
   })
 }
@@ -1157,6 +1184,7 @@ export async function deleteContact(
   const im = await getItemManager(collectionUid)
   await im.transaction([item])
   itemHandles.delete(itemKey(collectionUid, itemUid))
+  emitCollectionChanged('contacts', collectionUid)
 }
 
 // Move contacts between address books. Mirror of moveTasksToCollection:
@@ -1231,6 +1259,8 @@ export async function moveContactsToCollection(
     stuck = await stillPresent()
   }
   if (stuck.length > 0) {
+    emitCollectionChanged('contacts', sourceCollectionUid)
+    emitCollectionChanged('contacts', destCollectionUid)
     throw new Error(
       `Move incomplete: ${stuck.length} contact(s) are still in the source ` +
         `book on the server (copies were created in the destination). ` +
@@ -1241,6 +1271,9 @@ export async function moveContactsToCollection(
   for (const uid of itemUids) {
     itemHandles.delete(itemKey(sourceCollectionUid, uid))
   }
+
+  emitCollectionChanged('contacts', sourceCollectionUid)
+  emitCollectionChanged('contacts', destCollectionUid)
 
   const out: ContactItem[] = []
   for (let i = 0; i < created.length; i++) {

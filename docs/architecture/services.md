@@ -13,6 +13,7 @@ these — they never touch the network directly.
 | **`store.ts`** | Encrypted session persistence via the Tauri store plugin. |
 | **`backgroundSync.ts`** | The adaptive scheduler — active collection fast, others slow, delta-on-open-if-stale. |
 | **`syncStatus.ts`** | Observable sync state feeding the `SyncStatusPill`. |
+| **`windowSync.ts`** | Lightweight cross-window invalidation. Emits a `{origin, module, collectionUid}` payload after successful writes via the Tauri v2 event bus (with a `BroadcastChannel` fallback for plain-browser testing); other windows delta-sync only collections they already have cached. |
 | **`snapshots.ts`** | Cold-start disk cache (tasks). |
 | **`taskstore.ts`** | Warm in-memory task cache. |
 | **`calstore.ts`** / **`calsnapshot.ts`** | Calendar warm + cold caches. |

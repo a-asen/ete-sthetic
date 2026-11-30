@@ -95,6 +95,7 @@ import {
   registerSyncAllHandler,
   setModuleSyncing,
 } from '../services/syncStatus'
+import { onCollectionChanged } from '../services/windowSync'
 import {
   isIcsFile,
   parseIcsCandidates,
@@ -981,6 +982,7 @@ export function CalendarView({
   const [syncingUids, setSyncingUids] = useState<Set<string>>(
     () => new Set(),
   )
+  const syncingUidsRef = useRef<Set<string>>(new Set())
 
   // Most-recent successful calendar sync, for the sidebar's "Synced …"
   // label. Seeded from the warm cache (which the disk snapshot populates)
@@ -1339,15 +1341,18 @@ export function CalendarView({
   // (the next periodic sync will retry).
   const handleSyncCalendar = useCallback(
     async (uid: string) => {
-      if (syncingUids.has(uid)) return
-      setSyncingUids((s) => {
-        const next = new Set(s)
-        next.add(uid)
-        return next
-      })
+      // Ref-based dedupe keeps this callback stable and prevents two remote
+      // invalidations arriving in the same render from starting twins.
+      if (syncingUidsRef.current.has(uid)) return
+      syncingUidsRef.current.add(uid)
+      setSyncingUids(new Set(syncingUidsRef.current))
       const ac = new AbortController()
       try {
-        await syncCalendar(uid, ac.signal, eventsByCal.get(uid) ?? [])
+        await syncCalendar(
+          uid,
+          ac.signal,
+          getCalMemory().eventsByCal.get(uid) ?? [],
+        )
         // A successful manual sync clears any standing sync-error banner.
         setSyncError(null)
       } catch (e) {
@@ -1359,14 +1364,11 @@ export function CalendarView({
           )
         }
       } finally {
-        setSyncingUids((s) => {
-          const next = new Set(s)
-          next.delete(uid)
-          return next
-        })
+        syncingUidsRef.current.delete(uid)
+        setSyncingUids(new Set(syncingUidsRef.current))
       }
     },
-    [syncingUids, syncCalendar, eventsByCal],
+    [syncCalendar],
   )
 
   // Sync every live (non-deleted) calendar — the sidebar's module-level
@@ -1417,6 +1419,32 @@ export function CalendarView({
     }
     return registerSyncAllHandler('calendar', syncAll)
   }, [calendars, handleSyncCalendar])
+
+  // Cross-window invalidation: when another ete-sthetic window writes to
+  // a calendar we already have cached, delta-sync that calendar. Syncs
+  // themselves do not broadcast, so this cannot ping-pong.
+  useEffect(() => {
+    let cancelled = false
+    let cleanup: (() => void) | undefined
+    onCollectionChanged('calendar', (uid) => {
+      if (cancelled) return
+      if (!getCalMemory().eventsByCal.has(uid)) return
+      void handleSyncCalendar(uid)
+    }).then(
+      (unlisten) => {
+        if (cancelled) unlisten()
+        else cleanup = unlisten
+      },
+      () => {
+        // Event plumbing unavailable — sync will still happen on next
+        // periodic / focus refresh.
+      },
+    )
+    return () => {
+      cancelled = true
+      cleanup?.()
+    }
+  }, [handleSyncCalendar])
 
   const loadAll = useCallback(async () => {
     loadAbort.current?.abort()

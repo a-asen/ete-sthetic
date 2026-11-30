@@ -49,6 +49,7 @@ import {
   registerSyncAllHandler,
   setModuleSyncing,
 } from '../services/syncStatus'
+import { onCollectionChanged } from '../services/windowSync'
 import { useInactiveOpacities } from '../hooks/useInactiveOpacities'
 import {
   buildFolderRows,
@@ -2145,6 +2146,31 @@ export function MainView({
     setModuleSyncing('tasks', loadingUids.size > 0)
   }, [loadingUids])
   useEffect(() => registerSyncAllHandler('tasks', syncAll), [syncAll])
+
+  // Cross-window invalidation: when another ete-sthetic window writes to a
+  // task list we already have cached, delta-sync that list. Broadcasts only
+  // fire after successful writes, so this cannot ping-pong.
+  useEffect(() => {
+    let cancelled = false
+    let cleanup: (() => void) | undefined
+    onCollectionChanged('tasks', (uid) => {
+      if (cancelled) return
+      if (!itemsByUidRef.current.has(uid)) return
+      void fetchCollection(uid)
+    }).then(
+      (unlisten) => {
+        if (cancelled) unlisten()
+        else cleanup = unlisten
+      },
+      () => {
+        // Event plumbing unavailable — next periodic/focus refresh covers it.
+      },
+    )
+    return () => {
+      cancelled = true
+      cleanup?.()
+    }
+  }, [fetchCollection])
 
   // 1 Hz ticker, only running while the active list has an in-flight sync,
   // so the "Syncing… Ns" label updates without re-rendering the whole app

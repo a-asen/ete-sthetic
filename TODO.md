@@ -41,6 +41,14 @@ no-back-fill rule stay as-is; only storage/dedup change.
 
 ## Shipped
 
+- [x] Same-module main/popout windows now stay fresh without a forced sync:
+  successful task, event, and contact writes broadcast a lightweight
+  collection-invalidation event through `services/windowSync.ts`; other
+  windows delta-sync only collections they already have cached. Moves notify
+  both source and destination, including partially-completed moves, while
+  same-origin events are ignored and read-side syncs never re-broadcast.
+  Also removed six non-visual lint issues (the remaining four are the older
+  CalendarView/TaskTree effect-design cases).
 - [x] Drag-resize/move on a *recurring* event now works end-to-end: the
   drag routes through the same this / this-and-following / all scope
   modal edits and deletes use (previously a drag wrote start/end
