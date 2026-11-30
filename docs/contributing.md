@@ -73,11 +73,14 @@ docs/
 
 Pushing to `main` runs `.github/workflows/deploy-docs.yml`, which builds the
 site and deploys it to **GitHub Pages** at
-<https://a-asen.github.io/ete-sthetic/>. There's nothing to do by hand.
+<https://a-asen.github.io/ete-sthetic/>.
 
 ::: tip One-time Pages setup
-In the GitHub repo, go to **Settings → Pages → Build and deployment** and set
-**Source** to **GitHub Actions**. The workflow does the rest.
+Pages must be enabled for the repository with **Settings → Pages → Build and
+deployment → Source: GitHub Actions**. This repo is already configured, but a
+fresh clone/fork needs it: the workflow's `GITHUB_TOKEN` cannot create the
+Pages site, so the first run fails with `Get Pages site failed` until the
+setting exists. Once enabled, the workflow does the rest.
 :::
 
 When you add a page, wire it into the sidebar in
