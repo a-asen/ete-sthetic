@@ -7,6 +7,7 @@ import { GlobalSettings } from './components/GlobalSettings'
 import { MainView } from './components/MainView'
 import { MetaSearchModal, type MetaHit } from './components/MetaSearchModal'
 import { SyncStatusPill } from './components/SyncStatusPill'
+import { AppIcon } from './components/AppIcon'
 import { restoreSession } from './services/etebase'
 import {
   syncCalendarsInBackground,
@@ -99,67 +100,6 @@ const windowModuleParam = (() => {
 // natural home. Modules disabled via the settings flag aren't
 // rendered here so the switcher shrinks to whatever the user actually
 // uses.
-const MODULE_ICONS: Record<ModuleName, React.ReactNode> = {
-  home: (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-4 w-4"
-      aria-hidden="true"
-    >
-      <path d="M2 6.5l6-4.5 6 4.5M3.5 7v6.5h9V7" />
-    </svg>
-  ),
-  tasks: (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-4 w-4"
-      aria-hidden="true"
-    >
-      <path d="M2.5 8.5l3 3 8-8" />
-    </svg>
-  ),
-  calendar: (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-4 w-4"
-      aria-hidden="true"
-    >
-      <rect x="2.5" y="3" width="11" height="11" rx="1.5" />
-      <path d="M5 1.5v2M11 1.5v2M2.5 6.5h11" />
-    </svg>
-  ),
-  contacts: (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-4 w-4"
-      aria-hidden="true"
-    >
-      <circle cx="8" cy="5.5" r="2.5" />
-      <path d="M3 13c0-2.5 2.5-4 5-4s5 1.5 5 4" />
-    </svg>
-  ),
-}
-
 function ModuleSwitch({
   module,
   onChange,
@@ -172,7 +112,7 @@ function ModuleSwitch({
   order: readonly ModuleName[]
 }) {
   return (
-    <div className="flex gap-1 rounded-xl border border-border bg-surface p-1">
+    <div className="flex flex-wrap gap-1 rounded-xl border border-border bg-surface p-1">
       {order.filter((m) => enabled.has(m)).map((m) => (
         <button
           key={m}
@@ -184,7 +124,7 @@ function ModuleSwitch({
               : 'text-text-muted hover:bg-surface-2 hover:text-text'
           }`}
         >
-          {MODULE_ICONS[m]}
+          <AppIcon name={m} className="h-4.5 w-4.5" />
           <span>{m}</span>
         </button>
       ))}
@@ -677,36 +617,27 @@ function MainApp() {
       {/* Top bar — module switcher on the left, global sync pill on
           the right. Both share the bar so neither floats in dead
           space. */}
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2">
-        <ModuleSwitch
-          module={module}
-          onChange={requestModule}
-          enabled={enabledModules}
-          order={moduleOrder}
-        />
-        <div className="flex items-center gap-2">
-          <SyncStatusPill />
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
             aria-label="Settings"
             title="Settings (appearance, modules, account)"
-            className="flex h-7 w-7 items-center justify-center rounded-md border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text"
           >
-            <svg
-              viewBox="0 0 16 16"
-              className="h-3.5 w-3.5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden
-            >
-              <circle cx="8" cy="8" r="2.2" />
-              <path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" />
-            </svg>
+            <AppIcon name="settings" className="h-5 w-5" />
           </button>
+          <div className="h-8 w-px bg-border" aria-hidden="true" />
+          <ModuleSwitch
+            module={module}
+            onChange={requestModule}
+            enabled={enabledModules}
+            order={moduleOrder}
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          <SyncStatusPill />
         </div>
       </header>
       {settingsOpen && (

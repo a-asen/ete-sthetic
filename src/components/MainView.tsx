@@ -70,6 +70,7 @@ import {
   type TaskStatus,
   type VTodo,
 } from '../types'
+import { AppIcon } from './AppIcon'
 import { ConfirmModal } from './ConfirmModal'
 import { DetailPanel } from './DetailPanel'
 import { EditModeIndicator } from './EditModeIndicator'
@@ -4386,7 +4387,7 @@ export function MainView({
           const showFull = renderedWidth >= SIDEBAR_FULL_THRESHOLD
           return (
             <>
-              <div className="flex items-center justify-between gap-1 px-3 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-1 px-3 py-3">
                 {showFull ? (
                   <>
                     <button
@@ -4408,21 +4409,13 @@ export function MainView({
                             : 'Sync all lists'
                         }
                         aria-label="Sync all lists"
-                        className="flex h-5 shrink-0 items-center justify-center gap-0.5 rounded-md border border-border px-1 text-[10px] text-text-faint transition-colors hover:border-border-strong hover:text-text-muted disabled:cursor-not-allowed"
+                        className="flex h-8 shrink-0 items-center justify-center gap-1 rounded-md border border-border px-2 text-xs text-text-faint transition-colors hover:border-border-strong hover:text-text-muted disabled:cursor-not-allowed"
                       >
-                        <svg
-                          viewBox="0 0 16 16"
-                          className={`h-3 w-3 ${loadingUids.size > 0 ? 'animate-spin' : ''}`}
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden
-                        >
-                          <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9" />
-                          <path d="M13.5 2.5v3h-3" />
-                        </svg>
+                        <AppIcon
+                          name="sync"
+                          spin={loadingUids.size > 0}
+                          className="h-4 w-4"
+                        />
                         {loadingUids.size > 0 && (
                           <span className="tabular-nums">
                             {loadingUids.size}
@@ -4434,20 +4427,9 @@ export function MainView({
                         onClick={startCreateList}
                         title="New list"
                         aria-label="New list"
-                        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-border text-[10px] text-text-faint transition-colors hover:border-border-strong hover:text-text-muted"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border text-text-faint transition-colors hover:border-border-strong hover:text-text-muted"
                       >
-                        <svg
-                          viewBox="0 0 16 16"
-                          className="h-3 w-3"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden
-                        >
-                          <path d="M8 3v10M3 8h10" />
-                        </svg>
+                        <AppIcon name="plus" className="h-4 w-4" />
                       </button>
                       {colorPopoverOpen && (
                         <div
@@ -4532,21 +4514,9 @@ export function MainView({
                         aria-expanded={sidebarSettingsOpen}
                         aria-label="List settings"
                         title="List settings (sort, show deleted)"
-                        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-border text-[10px] text-text-faint transition-colors hover:border-border-strong hover:text-text-muted"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border text-text-faint transition-colors hover:border-border-strong hover:text-text-muted"
                       >
-                        <svg
-                          viewBox="0 0 16 16"
-                          className="h-3 w-3"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden
-                        >
-                          <circle cx="8" cy="8" r="2" />
-                          <path d="M8 2v1.5M8 12.5V14M2 8h1.5M12.5 8H14M3.6 3.6l1 1M11.4 11.4l1 1M3.6 12.4l1-1M11.4 4.6l1-1" />
-                        </svg>
+                        <AppIcon name="sliders" className="h-4 w-4" />
                       </button>
                       {sidebarSettingsOpen && (
                         <SidebarSettingsPopover
@@ -4945,7 +4915,9 @@ export function MainView({
           zoom: zoom.tasks,
           opacity: focusZone === 'tasks' ? 1 : inactiveOpacities.middle,
         }}
-        className="relative flex flex-1 flex-col overflow-hidden transition-opacity duration-300 ease-out"
+        className={`relative flex flex-1 flex-col overflow-hidden transition-[opacity,background-color] duration-300 ease-out ${
+          focusZone === 'tasks' ? 'bg-surface' : 'bg-bg'
+        }`}
         onMouseDown={(e) => {
           // Pull focus to the tasks pane when the user clicks anywhere in
           // the centre column (without preventing the underlying click).
@@ -5023,21 +4995,13 @@ export function MainView({
                   : 'Force sync — re-fetch this list from the server'
               }
               aria-label="Force sync"
-              className="flex h-7 w-7 items-center justify-center rounded-md border border-border text-xs text-text-muted transition-colors hover:border-border-strong hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex h-9 w-9 items-center justify-center rounded-md border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <svg
-                viewBox="0 0 16 16"
-                className={`h-3.5 w-3.5 ${activeLoading ? 'animate-spin' : ''}`}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden
-              >
-                <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9" />
-                <path d="M13.5 2.5v3h-3" />
-              </svg>
+              <AppIcon
+                name="sync"
+                spin={activeLoading}
+                className="h-4.5 w-4.5"
+              />
             </button>
             <div className="relative">
               <button
@@ -5046,24 +5010,13 @@ export function MainView({
                 aria-expanded={filterOpen}
                 aria-pressed={isFilterActive(filter)}
                 title="Filter (Ctrl+F)"
-                className={`relative flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs transition-colors ${
+                className={`relative flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-sm transition-colors ${
                   isFilterActive(filter)
                     ? 'border-accent/40 bg-accent-soft text-text'
                     : 'border-border text-text-muted hover:border-border-strong hover:text-text'
                 }`}
               >
-                <svg
-                  viewBox="0 0 16 16"
-                  className="h-3.5 w-3.5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden
-                >
-                  <path d="M2.5 3h11l-4 5.5V13l-3 1.5V8.5L2.5 3z" />
-                </svg>
+                <AppIcon name="filter" className="h-4.5 w-4.5" />
                 <span>Filter</span>
                 {isFilterActive(filter) && (
                   <span
@@ -5098,26 +5051,14 @@ export function MainView({
                 aria-expanded={sortOpen}
                 aria-pressed={activeSort.sort !== DEFAULT_TASK_SORT.sort}
                 title={`Sort tasks (s) — ${activeSort.sort}${activeSort.reverse ? ' ↓' : ''}`}
-                className={`flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                className={`flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                   activeSort.sort !== DEFAULT_TASK_SORT.sort ||
                   activeSort.reverse
                     ? 'border-accent/40 bg-accent-soft text-text'
                     : 'border-border text-text-muted hover:border-border-strong hover:text-text'
                 }`}
               >
-                <svg
-                  viewBox="0 0 16 16"
-                  className="h-3.5 w-3.5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden
-                >
-                  <path d="M4 3v10M4 13l-2-2M4 13l2-2" />
-                  <path d="M9 4h6M9 8h4M9 12h2" />
-                </svg>
+                <AppIcon name="sort" className="h-4.5 w-4.5" />
                 <span>Sort</span>
               </button>
               {sortOpen && activeUid && (
@@ -5144,21 +5085,9 @@ export function MainView({
                 aria-expanded={settingsOpen}
                 aria-label="Settings"
                 title="Settings"
-                className="flex h-7 w-7 items-center justify-center rounded-md border border-border text-xs text-text-muted transition-colors hover:border-border-strong hover:text-text"
+                className="flex h-9 w-9 items-center justify-center rounded-md border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text"
               >
-                <svg
-                  viewBox="0 0 16 16"
-                  className="h-3.5 w-3.5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden
-                >
-                  <circle cx="8" cy="8" r="2.25" />
-                  <path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" />
-                </svg>
+                <AppIcon name="settings" className="h-4.5 w-4.5" />
               </button>
               {settingsOpen && (
                 <SettingsPopover
@@ -5202,9 +5131,9 @@ export function MainView({
               onClick={() => setShowKeybindings(true)}
               title="Keyboard shortcuts (?)"
               aria-label="Keyboard shortcuts"
-              className="flex h-7 w-7 items-center justify-center rounded-md border border-border text-xs text-text-muted transition-colors hover:border-border-strong hover:text-text"
+              className="flex h-9 w-9 items-center justify-center rounded-md border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text"
             >
-              ?
+              <AppIcon name="help" className="h-4.5 w-4.5" />
             </button>
           </div>
         </header>
