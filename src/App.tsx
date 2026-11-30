@@ -618,7 +618,10 @@ function MainApp() {
           the right. Both share the bar so neither floats in dead
           space. */}
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2">
-        <div className="flex flex-wrap items-center gap-2">
+        <div
+          className="flex flex-wrap items-center gap-2"
+          style={{ zoom: 'var(--app-interface-scale, 1)' }}
+        >
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
@@ -626,7 +629,7 @@ function MainApp() {
             title="Settings (appearance, modules, account)"
             className="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text"
           >
-            <AppIcon name="settings" className="h-5 w-5" />
+            <AppIcon name="wrench" className="h-5 w-5" />
           </button>
           <div className="h-8 w-px bg-border" aria-hidden="true" />
           <ModuleSwitch

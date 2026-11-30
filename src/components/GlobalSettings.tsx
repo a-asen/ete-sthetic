@@ -42,6 +42,12 @@ import {
   writeIconScale,
 } from '../services/iconScale'
 import {
+  DEFAULT_INTERFACE_SCALE,
+  INTERFACE_SCALE_CHANGED_EVENT,
+  readInterfaceScale,
+  writeInterfaceScale,
+} from '../services/interfaceScale'
+import {
   MODULE_FLAGS_CHANGED_EVENT,
   readLaunchModule,
   readModuleEnabled,
@@ -133,6 +139,16 @@ export function GlobalSettings({
     const refresh = () => setIconScale(readIconScale())
     window.addEventListener(ICON_SCALE_CHANGED_EVENT, refresh)
     return () => window.removeEventListener(ICON_SCALE_CHANGED_EVENT, refresh)
+  }, [])
+
+  // Global interface scale. Drives the top-left nav group and the tasks
+  // sidebar together; icon scale is an additional relative adjustment.
+  const [interfaceScale, setInterfaceScale] = useState<number>(readInterfaceScale)
+  useEffect(() => {
+    const refresh = () => setInterfaceScale(readInterfaceScale())
+    window.addEventListener(INTERFACE_SCALE_CHANGED_EVENT, refresh)
+    return () =>
+      window.removeEventListener(INTERFACE_SCALE_CHANGED_EVENT, refresh)
   }, [])
 
   useEffect(() => {
@@ -334,12 +350,27 @@ export function GlobalSettings({
 
         <div className="px-3 py-2">
           <p className="mb-1 text-[11px] font-medium text-text-muted">
-            Icon size
+            Display scale
           </p>
           <p className="mb-2 text-[10px] leading-relaxed text-text-faint">
-            Scales icons and their button targets independently of pane zoom.
-            Full artwork stays proportional and unclipped.
+            Interface scale drives the top-left navigation and the tasks
+            sidebar together. Icon scale adjusts icons relative to that
+            baseline, so buttons stay proportional at every size.
           </p>
+          <div className="mb-2">
+            <Slider
+              label="Interface scale"
+              value={Math.round(interfaceScale * 100)}
+              min={75}
+              max={150}
+              step={5}
+              onChange={(v) => {
+                const next = v / 100
+                writeInterfaceScale(next)
+                setInterfaceScale(next)
+              }}
+            />
+          </div>
           <div className="flex items-center gap-3">
             <div className="flex-1">
               <Slider
@@ -358,12 +389,14 @@ export function GlobalSettings({
             <button
               type="button"
               onClick={() => {
+                writeInterfaceScale(DEFAULT_INTERFACE_SCALE)
+                setInterfaceScale(DEFAULT_INTERFACE_SCALE)
                 writeIconScale(DEFAULT_ICON_SCALE)
                 setIconScale(DEFAULT_ICON_SCALE)
               }}
               className="text-[10px] text-text-faint transition-colors hover:text-text-muted"
             >
-              Reset
+              Reset scales
             </button>
           </div>
         </div>

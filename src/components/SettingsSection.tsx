@@ -49,7 +49,14 @@ export function SettingsSection({
   const effectiveOpen = forceOpen || open
 
   return (
-    <div data-section-id={id}>
+    <div
+      data-section-id={id}
+      className={
+        forceOpen
+          ? 'border-b border-border pb-3 mb-3 last:border-b-0 last:pb-0 last:mb-0'
+          : ''
+      }
+    >
       <button
         type="button"
         disabled={forceOpen}

@@ -115,7 +115,7 @@ export function SettingsWindow({ title, sections, onClose, children }: Props) {
         <div className="flex min-h-0 flex-1">
           <nav
             aria-label={`${title} sections`}
-            className="w-52 shrink-0 overflow-y-auto border-r border-border bg-surface/60 py-3"
+            className="w-52 shrink-0 overflow-y-auto border-r-2 border-border-strong bg-surface-2/60 py-3"
           >
             <ul>
               {navItems.map((s) => (
@@ -123,6 +123,11 @@ export function SettingsWindow({ title, sections, onClose, children }: Props) {
                   <button
                     type="button"
                     onClick={() => scrollTo(s.id)}
+                    style={
+                      activeId === s.id
+                        ? { boxShadow: 'inset 2px 0 0 0 var(--color-accent)' }
+                        : undefined
+                    }
                     className={`flex w-full items-center px-4 py-2.5 text-left text-sm transition-colors ${
                       activeId === s.id
                         ? 'bg-surface-2 font-medium text-text'

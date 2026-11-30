@@ -60,6 +60,10 @@ import {
   type FolderRow,
 } from '../services/collectionFolders'
 import {
+  INTERFACE_SCALE_CHANGED_EVENT,
+  readInterfaceScale,
+} from '../services/interfaceScale'
+import {
   DEFAULT_TASK_SORT,
   type CollectionInfo,
   type Priority,
@@ -891,6 +895,17 @@ export function MainView({
     },
     [],
   )
+  // Global interface scale. Applied to the tasks sidebar on top of its
+  // per-pane zoom so lists and the top-left nav group scale together.
+  const [interfaceScale, setInterfaceScale] = useState<number>(
+    readInterfaceScale,
+  )
+  useEffect(() => {
+    const refresh = () => setInterfaceScale(readInterfaceScale())
+    window.addEventListener(INTERFACE_SCALE_CHANGED_EVENT, refresh)
+    return () =>
+      window.removeEventListener(INTERFACE_SCALE_CHANGED_EVENT, refresh)
+  }, [])
 
   const [isResizingSidebar, setIsResizingSidebar] = useState(false)
   const [detailFocusedWidth, setDetailFocusedWidth] = useState<number>(() =>
@@ -917,12 +932,16 @@ export function MainView({
       const startWidth = sidebarFocused
         ? sidebarFocusedWidth
         : sidebarCollapsedWidth
+      const effectiveZoom = zoom.sidebar * interfaceScale
       let latest = startWidth
       setIsResizingSidebar(true)
       const onMove = (ev: MouseEvent) => {
+        // clientX is in screen pixels; convert back to layout pixels so the
+        // edge follows the cursor one-to-one at every zoom level.
+        const delta = (ev.clientX - startX) / effectiveZoom
         const next = Math.max(
           SIDEBAR_MIN_WIDTH,
-          Math.min(SIDEBAR_MAX_WIDTH, startWidth + (ev.clientX - startX)),
+          Math.min(SIDEBAR_MAX_WIDTH, startWidth + delta),
         )
         latest = next
         if (sidebarFocused) setSidebarFocusedWidth(next)
@@ -942,7 +961,13 @@ export function MainView({
       window.addEventListener('mousemove', onMove)
       window.addEventListener('mouseup', onUp)
     },
-    [focusZone, sidebarFocusedWidth, sidebarCollapsedWidth],
+    [
+      focusZone,
+      sidebarFocusedWidth,
+      sidebarCollapsedWidth,
+      zoom.sidebar,
+      interfaceScale,
+    ],
   )
 
   // Detail panel resize. The panel hugs the window's right edge, so a
@@ -4331,7 +4356,7 @@ export function MainView({
           }
           confirmLabel={listBusy ? 'Deleting…' : 'Delete'}
           destructive
-          zoom={zoom.sidebar}
+          zoom={zoom.sidebar * interfaceScale}
           onCancel={() => {
             if (!listBusy) {
               setDeletingList(null)
@@ -4365,7 +4390,7 @@ export function MainView({
             focusZone === 'sidebar'
               ? sidebarFocusedWidth
               : sidebarCollapsedWidth,
-          zoom: zoom.sidebar,
+          zoom: zoom.sidebar * interfaceScale,
           opacity:
             focusZone === 'sidebar' ? 1 : inactiveOpacities.sidebar,
         }}
@@ -4398,7 +4423,7 @@ export function MainView({
                     >
                       Lists
                     </button>
-                    <div className="relative flex items-center gap-1">
+                    <div className="relative flex flex-wrap items-center justify-end gap-1">
                       <button
                         type="button"
                         onClick={syncAll}
@@ -4409,7 +4434,7 @@ export function MainView({
                             : 'Sync all lists'
                         }
                         aria-label="Sync all lists"
-                        className="flex min-h-8 shrink-0 items-center justify-center gap-1 rounded-md border border-border px-2 text-xs text-text-faint transition-colors hover:border-border-strong hover:text-text-muted disabled:cursor-not-allowed"
+                        className="flex min-h-9 min-w-9 shrink-0 items-center justify-center gap-1 rounded-md border border-border px-2 text-xs text-text-faint transition-colors hover:border-border-strong hover:text-text-muted disabled:cursor-not-allowed"
                       >
                         <AppIcon
                           name="sync"
@@ -4427,7 +4452,7 @@ export function MainView({
                         onClick={startCreateList}
                         title="New list"
                         aria-label="New list"
-                        className="flex min-h-8 min-w-8 shrink-0 items-center justify-center rounded-md border border-border text-text-faint transition-colors hover:border-border-strong hover:text-text-muted"
+                        className="flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-md border border-border text-text-faint transition-colors hover:border-border-strong hover:text-text-muted"
                       >
                         <AppIcon name="plus" className="h-4 w-4" />
                       </button>
@@ -4514,7 +4539,7 @@ export function MainView({
                         aria-expanded={sidebarSettingsOpen}
                         aria-label="List settings"
                         title="List settings (sort, show deleted)"
-                        className="flex min-h-8 min-w-8 shrink-0 items-center justify-center rounded-md border border-border text-text-faint transition-colors hover:border-border-strong hover:text-text-muted"
+                        className="flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-md border border-border text-text-faint transition-colors hover:border-border-strong hover:text-text-muted"
                       >
                         <AppIcon name="sliders" className="h-4 w-4" />
                       </button>
@@ -5087,7 +5112,7 @@ export function MainView({
                 title="Settings"
                 className="flex min-h-9 min-w-9 items-center justify-center rounded-md border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text"
               >
-                <AppIcon name="settings" className="h-4.5 w-4.5" />
+                <AppIcon name="wrench" className="h-4.5 w-4.5" />
               </button>
               {settingsOpen && (
                 <SettingsPopover
