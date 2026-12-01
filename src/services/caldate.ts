@@ -82,8 +82,12 @@ export function isoWeek(d: Date): number {
   )
 }
 
+// Local calendar date in ISO YYYY-MM-DD form. Weather providers use the same
+// representation, so zero-based Date months must be normalised here.
 export function dayKey(d: Date): string {
-  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${d.getFullYear()}-${month}-${day}`
 }
 
 // 42 day-cells (6×7, Mon-aligned) covering the month of `anchor`.
