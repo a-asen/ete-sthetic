@@ -42,7 +42,7 @@ See [Sync model](/guide/sync) for how these layers interact.
 | **`alarms.ts`** | `VALARM` → desktop notifications. |
 | **`birthdays.ts`** | Projects contact `BDAY` values onto the calendar. |
 | **`caltasks.ts`** | Bridges tasks with due dates onto the calendar grid. |
-| **`weather.ts`** | Experimental weather layer for the calendar. |
+| **`weather.ts`** | Weather layer for the calendar: Open-Meteo and custom JSON native sources, Yr/custom external panel URL builders, WMO code icon/label/tint helpers, and cache source matching. |
 | **`caldate.ts`** | Date-grid helpers shared across calendar views (`startOfDay`, `dayKey`, …). |
 | **`sort.ts`** | Task/contact sort comparators. |
 | **`social.ts`** | Known social/messaging services + custom-service registration. |

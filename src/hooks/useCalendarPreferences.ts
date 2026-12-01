@@ -21,10 +21,16 @@ import {
   readShowBirthdays,
   readShowTasks,
   readShowWeekNum,
+  readWeatherBackgroundPref,
+  readWeatherCustomEmbedUrlPref,
+  readWeatherCustomUrlPref,
+  readWeatherExternalPanelPref,
   readWeatherLocationPref,
   readWeatherPastDaysPref,
+  readWeatherProviderPref,
   readWeatherRefreshMinPref,
   readWeatherUnitsPref,
+  readWeatherYrPlacePref,
   readWeekendWindow,
   readWeekendWindowOn,
   writeCalHourPx,
@@ -38,16 +44,27 @@ import {
   writeShowBirthdays,
   writeShowTasks,
   writeShowWeekNum,
+  writeWeatherBackgroundPref,
+  writeWeatherCustomEmbedUrlPref,
+  writeWeatherCustomUrlPref,
+  writeWeatherExternalPanelPref,
   writeWeatherLocationPref,
   writeWeatherPastDaysPref,
+  writeWeatherProviderPref,
   writeWeatherRefreshMinPref,
   writeWeatherUnitsPref,
+  writeWeatherYrPlacePref,
   writeWeekendWindow,
   writeWeekendWindowOn,
   type CalSort,
   type DayWindow,
 } from '../services/calendarPreferences'
-import type { WeatherLocation, WeatherUnits } from '../services/weather'
+import type {
+  WeatherExternalPanel,
+  WeatherLocation,
+  WeatherProvider,
+  WeatherUnits,
+} from '../services/weather'
 
 export interface CalendarPreferences {
   showWeekNum: boolean
@@ -66,6 +83,18 @@ export interface CalendarPreferences {
   setWeatherRefreshMin: (min: number) => void
   weatherPastDays: number
   setWeatherPastDays: (days: number) => void
+  weatherProvider: WeatherProvider
+  setWeatherProvider: (v: WeatherProvider) => void
+  weatherCustomUrl: string
+  setWeatherCustomUrl: (v: string) => void
+  weatherExternalPanel: WeatherExternalPanel
+  setWeatherExternalPanel: (v: WeatherExternalPanel) => void
+  weatherYrPlace: string
+  setWeatherYrPlace: (v: string) => void
+  weatherCustomEmbedUrl: string
+  setWeatherCustomEmbedUrl: (v: string) => void
+  weatherBackground: boolean
+  setWeatherBackground: (v: boolean) => void
   calMainZoom: number
   adjustCalMainZoom: (delta: number | 'reset') => void
   calSidebarZoom: number
@@ -103,6 +132,24 @@ export function useCalendarPreferences(): CalendarPreferences {
   const [weatherPastDays, setWeatherPastDaysState] = useState(
     readWeatherPastDaysPref,
   )
+  const [weatherProvider, setWeatherProviderState] = useState(
+    readWeatherProviderPref,
+  )
+  const [weatherCustomUrl, setWeatherCustomUrlState] = useState(
+    readWeatherCustomUrlPref,
+  )
+  const [weatherExternalPanel, setWeatherExternalPanelState] = useState(
+    readWeatherExternalPanelPref,
+  )
+  const [weatherYrPlace, setWeatherYrPlaceState] = useState(
+    readWeatherYrPlacePref,
+  )
+  const [weatherCustomEmbedUrl, setWeatherCustomEmbedUrlState] = useState(
+    readWeatherCustomEmbedUrlPref,
+  )
+  const [weatherBackground, setWeatherBackgroundState] = useState(
+    readWeatherBackgroundPref,
+  )
   const [calMainZoom, setCalMainZoom] = useState(readCalMainZoom)
   const [calSidebarZoom, setCalSidebarZoom] = useState(readCalSidebarZoom)
   const [calHourPx, setCalHourPx] = useState(readCalHourPx)
@@ -130,6 +177,12 @@ export function useCalendarPreferences(): CalendarPreferences {
         setWeatherUnitsState(readWeatherUnitsPref())
         setWeatherRefreshMinState(readWeatherRefreshMinPref())
         setWeatherPastDaysState(readWeatherPastDaysPref())
+        setWeatherProviderState(readWeatherProviderPref())
+        setWeatherCustomUrlState(readWeatherCustomUrlPref())
+        setWeatherExternalPanelState(readWeatherExternalPanelPref())
+        setWeatherYrPlaceState(readWeatherYrPlacePref())
+        setWeatherCustomEmbedUrlState(readWeatherCustomEmbedUrlPref())
+        setWeatherBackgroundState(readWeatherBackgroundPref())
         setCalMainZoom(readCalMainZoom())
         setCalSidebarZoom(readCalSidebarZoom())
         setCalHourPx(readCalHourPx())
@@ -165,6 +218,24 @@ export function useCalendarPreferences(): CalendarPreferences {
           break
         case 'ete-sthetic.cal.weather.pastDays':
           setWeatherPastDaysState(readWeatherPastDaysPref())
+          break
+        case 'ete-sthetic.cal.weather.provider':
+          setWeatherProviderState(readWeatherProviderPref())
+          break
+        case 'ete-sthetic.cal.weather.customUrl':
+          setWeatherCustomUrlState(readWeatherCustomUrlPref())
+          break
+        case 'ete-sthetic.cal.weather.externalPanel':
+          setWeatherExternalPanelState(readWeatherExternalPanelPref())
+          break
+        case 'ete-sthetic.cal.weather.yrPlace':
+          setWeatherYrPlaceState(readWeatherYrPlacePref())
+          break
+        case 'ete-sthetic.cal.weather.customEmbedUrl':
+          setWeatherCustomEmbedUrlState(readWeatherCustomEmbedUrlPref())
+          break
+        case 'ete-sthetic.cal.weather.background':
+          setWeatherBackgroundState(readWeatherBackgroundPref())
           break
         case 'cal.mainZoom':
           setCalMainZoom(readCalMainZoom())
@@ -251,6 +322,30 @@ export function useCalendarPreferences(): CalendarPreferences {
 
   const setWeatherPastDays = useCallback((days: number) => {
     writeWeatherPastDaysPref(days)
+  }, [])
+
+  const setWeatherProvider = useCallback((v: WeatherProvider) => {
+    writeWeatherProviderPref(v)
+  }, [])
+
+  const setWeatherCustomUrl = useCallback((v: string) => {
+    writeWeatherCustomUrlPref(v)
+  }, [])
+
+  const setWeatherExternalPanel = useCallback((v: WeatherExternalPanel) => {
+    writeWeatherExternalPanelPref(v)
+  }, [])
+
+  const setWeatherYrPlace = useCallback((v: string) => {
+    writeWeatherYrPlacePref(v)
+  }, [])
+
+  const setWeatherCustomEmbedUrl = useCallback((v: string) => {
+    writeWeatherCustomEmbedUrlPref(v)
+  }, [])
+
+  const setWeatherBackground = useCallback((v: boolean) => {
+    writeWeatherBackgroundPref(v)
   }, [])
 
   const adjustCalMainZoom = useCallback(
@@ -342,6 +437,18 @@ export function useCalendarPreferences(): CalendarPreferences {
     setWeatherRefreshMin,
     weatherPastDays,
     setWeatherPastDays,
+    weatherProvider,
+    setWeatherProvider,
+    weatherCustomUrl,
+    setWeatherCustomUrl,
+    weatherExternalPanel,
+    setWeatherExternalPanel,
+    weatherYrPlace,
+    setWeatherYrPlace,
+    weatherCustomEmbedUrl,
+    setWeatherCustomEmbedUrl,
+    weatherBackground,
+    setWeatherBackground,
     calMainZoom,
     adjustCalMainZoom,
     calSidebarZoom,

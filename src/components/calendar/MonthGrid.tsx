@@ -8,6 +8,7 @@ import type {
 import {
   formatRange,
   unitSuffix,
+  weatherConditionTint,
   weatherIcon,
   weatherLabel,
 } from '../../services/weather'
@@ -43,6 +44,8 @@ export function MonthGrid({
   weatherByDay,
   weatherUnits,
   showWeekNum,
+  weatherBackground,
+  onOpenWeather,
 }: {
   days: Date[]
   monthOf: number
@@ -67,6 +70,8 @@ export function MonthGrid({
   weatherByDay: Map<string, DailyForecast>
   weatherUnits: WeatherUnits
   showWeekNum: boolean
+  weatherBackground?: boolean
+  onOpenWeather?: (dayKey: string, coords: { x: number; y: number }) => void
 }) {
   const WK = 'w-8 shrink-0'
   // 6 weeks of 7 days.
@@ -136,6 +141,9 @@ export function MonthGrid({
                   heatPct > 0
                     ? `color-mix(in srgb, var(--color-accent) ${heatPct.toFixed(1)}%, transparent)`
                     : undefined
+                const w = weatherByDay.get(k)
+                const weatherTint =
+                  weatherBackground && w ? weatherConditionTint(w.code) : undefined
                 const chips = (byDay.get(k) ?? []).filter(
                   (it) => !isBarEvent(it.event),
                 )
@@ -150,7 +158,12 @@ export function MonthGrid({
                         ? `${dayCount} event${dayCount === 1 ? '' : 's'} — click to add another`
                         : 'Click to add an event'
                     }
-                    style={heatBg ? { backgroundColor: heatBg } : undefined}
+                    style={{
+                      backgroundColor: heatBg,
+                      backgroundImage: weatherTint
+                        ? `linear-gradient(to bottom, ${weatherTint}, ${weatherTint})`
+                        : undefined,
+                    }}
                     className={`relative flex min-h-0 cursor-pointer flex-col overflow-hidden border-b border-r border-border p-1 hover:bg-surface-2/60 ${
                       inMonth ? '' : 'bg-surface/40 text-text-faint'
                     } ${
@@ -163,20 +176,32 @@ export function MonthGrid({
                       className="flex items-center justify-between gap-1"
                       style={{ height: DATE_ROW_PX }}
                     >
-                      {weatherByDay.get(k) ? (
+                      {w ? (
                         (() => {
-                          const w = weatherByDay.get(k)!
                           return (
-                            <span
-                              title={`${weatherLabel(w.code)} · ${formatRange(w.tempMin, w.tempMax)}${unitSuffix(weatherUnits)}`}
-                              className="flex min-w-0 items-center gap-0.5 truncate text-[10px] text-text-faint"
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                onOpenWeather?.(k, {
+                                  x: e.clientX,
+                                  y: e.clientY,
+                                })
+                              }}
+                              aria-label={`Weather details for ${day.toLocaleDateString([], {
+                                weekday: 'short',
+                                month: 'short',
+                                day: 'numeric',
+                              })}: ${weatherLabel(w.code)}, ${formatRange(w.tempMin, w.tempMax)}${unitSuffix(weatherUnits)}`}
+                              title={`${weatherLabel(w.code)} · ${formatRange(w.tempMin, w.tempMax)}${unitSuffix(weatherUnits)} · click for details`}
+                              className="flex min-w-0 items-center gap-0.5 truncate text-[10px] text-text-faint hover:text-text"
                             >
                               <span aria-hidden>{weatherIcon(w.code)}</span>
                               <span className="truncate tabular-nums">
                                 {Math.round(w.tempMin)}°/
                                 {Math.round(w.tempMax)}°
                               </span>
-                            </span>
+                            </button>
                           )
                         })()
                       ) : (

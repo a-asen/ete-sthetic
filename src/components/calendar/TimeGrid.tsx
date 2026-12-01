@@ -9,6 +9,7 @@ import type {
 } from '../../services/weather'
 import {
   unitSuffix,
+  weatherConditionTint,
   weatherIcon,
   weatherLabel,
 } from '../../services/weather'
@@ -171,6 +172,8 @@ export function TimeGrid({
   weatherByHour,
   weatherUnits,
   showWeekNum,
+  weatherBackground,
+  onOpenWeather,
   hourPx,
   visibleStartH,
   visibleEndH,
@@ -216,6 +219,8 @@ export function TimeGrid({
   weatherByHour: Map<string, HourlyForecast>
   weatherUnits: WeatherUnits
   showWeekNum: boolean
+  weatherBackground?: boolean
+  onOpenWeather?: (day: Date, hour: number | null, coords: { x: number; y: number }) => void
   hourPx: number
   // Visible vertical window in hours. When the night-hide feature
   // collapses pre-dawn / late-evening hours, visibleStartH > 0 and/or
@@ -569,10 +574,21 @@ export function TimeGrid({
         </div>
         {days.map((d) => {
           const isToday = sameDay(d, today)
+          const k = dayKey(d)
+          const firstHour = weatherByHour.get(`${k}@00`)
+          const headerTint =
+            weatherBackground && firstHour
+              ? weatherConditionTint(firstHour.code)
+              : undefined
           return (
             <button
-              key={dayKey(d)}
+              key={k}
               onClick={() => onPickDay(d)}
+              style={
+                headerTint
+                  ? { backgroundImage: `linear-gradient(to bottom, ${headerTint}, ${headerTint})` }
+                  : undefined
+              }
               className={`border-l border-border py-1.5 text-center text-xs hover:bg-surface-2/60 ${
                 sameDay(d, selected)
                   ? 'ring-1 ring-inset ring-accent'
@@ -626,10 +642,18 @@ export function TimeGrid({
             </div>
             {days.map((d) => {
               const k = dayKey(d)
+              const firstSample = SAMPLE_HOURS.map((h) =>
+                weatherByHour.get(`${k}@${String(h).padStart(2, '0')}`),
+              ).find(Boolean)
+              const tint =
+                weatherBackground && firstSample
+                  ? weatherConditionTint(firstSample.code)
+                  : undefined
               return (
                 <div
                   key={k}
                   className="grid grid-cols-4 gap-px border-l border-border"
+                  style={tint ? { backgroundImage: `linear-gradient(to bottom, ${tint}, ${tint})` } : undefined}
                 >
                   {SAMPLE_HOURS.map((h) => {
                     const w = weatherByHour.get(
@@ -645,11 +669,22 @@ export function TimeGrid({
                         </div>
                       )
                     }
+                    const hourLabel = `${String(h).padStart(2, '0')}:00`
                     return (
-                      <div
+                      <button
                         key={h}
-                        title={`${String(h).padStart(2, '0')}:00 · ${weatherLabel(w.code)} · ${Math.round(w.temp)}${unitSuffix(weatherUnits)}`}
-                        className="flex flex-col items-center justify-center px-0.5 py-1 text-[10px] text-text-muted"
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          onOpenWeather?.(d, h, { x: e.clientX, y: e.clientY })
+                        }}
+                        aria-label={`Weather details for ${d.toLocaleDateString([], {
+                          weekday: 'short',
+                          month: 'short',
+                          day: 'numeric',
+                        })} at ${hourLabel}: ${weatherLabel(w.code)}, ${Math.round(w.temp)}${unitSuffix(weatherUnits)}`}
+                        title={`${hourLabel} · ${weatherLabel(w.code)} · ${Math.round(w.temp)}${unitSuffix(weatherUnits)} · click for details`}
+                        className="flex cursor-pointer flex-col items-center justify-center px-0.5 py-1 text-[10px] text-text-muted hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                       >
                         <span className="text-[11px] leading-none" aria-hidden>
                           {weatherIcon(w.code)}
@@ -657,7 +692,7 @@ export function TimeGrid({
                         <span className="tabular-nums leading-tight">
                           {Math.round(w.temp)}°
                         </span>
-                      </div>
+                      </button>
                     )
                   })}
                 </div>

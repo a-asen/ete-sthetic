@@ -42,6 +42,18 @@ export function CalendarSettings() {
     setWeatherRefreshMin,
     weatherPastDays,
     setWeatherPastDays,
+    weatherProvider,
+    setWeatherProvider,
+    weatherCustomUrl,
+    setWeatherCustomUrl,
+    weatherExternalPanel,
+    setWeatherExternalPanel,
+    weatherYrPlace,
+    setWeatherYrPlace,
+    weatherCustomEmbedUrl,
+    setWeatherCustomEmbedUrl,
+    weatherBackground,
+    setWeatherBackground,
     calMainZoom,
     adjustCalMainZoom,
     calSidebarZoom,
@@ -183,6 +195,18 @@ export function CalendarSettings() {
           onSetRefreshMin={setWeatherRefreshMin}
           pastDays={weatherPastDays}
           onSetPastDays={setWeatherPastDays}
+          provider={weatherProvider}
+          onSetProvider={setWeatherProvider}
+          customUrl={weatherCustomUrl}
+          onSetCustomUrl={setWeatherCustomUrl}
+          externalPanel={weatherExternalPanel}
+          onSetExternalPanel={setWeatherExternalPanel}
+          yrPlace={weatherYrPlace}
+          onSetYrPlace={setWeatherYrPlace}
+          customEmbedUrl={weatherCustomEmbedUrl}
+          onSetCustomEmbedUrl={setWeatherCustomEmbedUrl}
+          background={weatherBackground}
+          onSetBackground={setWeatherBackground}
         />
       </SettingsSection>
 

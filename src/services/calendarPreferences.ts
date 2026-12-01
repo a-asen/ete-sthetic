@@ -7,12 +7,32 @@ import {
   writeWeatherRefresh,
   readWeatherPastDays,
   writeWeatherPastDays,
+  readWeatherProvider,
+  writeWeatherProvider,
+  readWeatherCustomUrl,
+  writeWeatherCustomUrl,
+  readWeatherExternalPanel,
+  writeWeatherExternalPanel,
+  readWeatherYrPlace,
+  writeWeatherYrPlace,
+  readWeatherCustomEmbedUrl,
+  writeWeatherCustomEmbedUrl,
+  readWeatherBackground,
+  writeWeatherBackground,
   LOCATION_KEY as WEATHER_LOCATION_KEY,
   UNITS_KEY as WEATHER_UNITS_KEY,
   REFRESH_KEY as WEATHER_REFRESH_KEY,
   PAST_DAYS_KEY as WEATHER_PAST_DAYS_KEY,
+  PROVIDER_KEY as WEATHER_PROVIDER_KEY,
+  CUSTOM_URL_KEY as WEATHER_CUSTOM_URL_KEY,
+  EXTERNAL_PANEL_KEY as WEATHER_EXTERNAL_PANEL_KEY,
+  YR_PLACE_KEY as WEATHER_YR_PLACE_KEY,
+  CUSTOM_EMBED_URL_KEY as WEATHER_CUSTOM_EMBED_URL_KEY,
+  BACKGROUND_KEY as WEATHER_BACKGROUND_KEY,
   type WeatherLocation,
   type WeatherUnits,
+  type WeatherProvider,
+  type WeatherExternalPanel,
 } from './weather'
 import { writeWeatherCache } from './weather'
 import { getCalMemory, patchCalMemory } from './calstore'
@@ -63,6 +83,12 @@ const ALL_KEYS = new Set([
   WEATHER_UNITS_KEY,
   WEATHER_REFRESH_KEY,
   WEATHER_PAST_DAYS_KEY,
+  WEATHER_PROVIDER_KEY,
+  WEATHER_CUSTOM_URL_KEY,
+  WEATHER_EXTERNAL_PANEL_KEY,
+  WEATHER_YR_PLACE_KEY,
+  WEATHER_CUSTOM_EMBED_URL_KEY,
+  WEATHER_BACKGROUND_KEY,
 ])
 
 // 30 = 06:00 the next morning — the furthest the day-end may extend.
@@ -372,4 +398,62 @@ export function readWeatherPastDaysPref(): number {
 export function writeWeatherPastDaysPref(v: number): void {
   writeWeatherPastDays(v)
   dispatch(WEATHER_PAST_DAYS_KEY)
+}
+
+// ---- weather provider / external panel / background prefs ----
+
+export function readWeatherProviderPref(): WeatherProvider {
+  return readWeatherProvider()
+}
+
+export function writeWeatherProviderPref(v: WeatherProvider): void {
+  writeWeatherProvider(v)
+  writeWeatherCache(null)
+  dispatch(WEATHER_PROVIDER_KEY)
+}
+
+export function readWeatherCustomUrlPref(): string {
+  return readWeatherCustomUrl()
+}
+
+export function writeWeatherCustomUrlPref(v: string): void {
+  writeWeatherCustomUrl(v)
+  writeWeatherCache(null)
+  dispatch(WEATHER_CUSTOM_URL_KEY)
+}
+
+export function readWeatherExternalPanelPref(): WeatherExternalPanel {
+  return readWeatherExternalPanel()
+}
+
+export function writeWeatherExternalPanelPref(v: WeatherExternalPanel): void {
+  writeWeatherExternalPanel(v)
+  dispatch(WEATHER_EXTERNAL_PANEL_KEY)
+}
+
+export function readWeatherYrPlacePref(): string {
+  return readWeatherYrPlace()
+}
+
+export function writeWeatherYrPlacePref(v: string): void {
+  writeWeatherYrPlace(v)
+  dispatch(WEATHER_YR_PLACE_KEY)
+}
+
+export function readWeatherCustomEmbedUrlPref(): string {
+  return readWeatherCustomEmbedUrl()
+}
+
+export function writeWeatherCustomEmbedUrlPref(v: string): void {
+  writeWeatherCustomEmbedUrl(v)
+  dispatch(WEATHER_CUSTOM_EMBED_URL_KEY)
+}
+
+export function readWeatherBackgroundPref(): boolean {
+  return readWeatherBackground()
+}
+
+export function writeWeatherBackgroundPref(v: boolean): void {
+  writeWeatherBackground(v)
+  dispatch(WEATHER_BACKGROUND_KEY)
 }

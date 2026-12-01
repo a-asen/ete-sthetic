@@ -37,7 +37,11 @@ import {
   saveSubSnapshot,
 } from '../services/icsSubscriptionSnapshot'
 import {
+  cacheSourceMatches,
+  fetchCustomWeatherJson,
   fetchWeather,
+  isStaticWeatherUrl,
+  parseYrPlaceId,
   readWeatherCache,
   writeWeatherCache,
   type DailyForecast,
@@ -115,6 +119,7 @@ import { ConflictModal } from './calendar/ConflictModal'
 import { EventPopover } from './calendar/EventPopover'
 import { DuplicatePickerPopover } from './calendar/DuplicatePickerPopover'
 import { DayPopover } from './calendar/DayPopover'
+import { WeatherDetailPopover } from './calendar/WeatherDetailPopover'
 import {
   RecurrenceScopeModal,
   type RecurScope,
@@ -401,6 +406,18 @@ export function CalendarView({
     setWeatherRefreshMin,
     weatherPastDays,
     setWeatherPastDays,
+    weatherProvider,
+    setWeatherProvider,
+    weatherCustomUrl,
+    setWeatherCustomUrl,
+    weatherExternalPanel,
+    setWeatherExternalPanel,
+    weatherYrPlace,
+    setWeatherYrPlace,
+    weatherCustomEmbedUrl,
+    setWeatherCustomEmbedUrl,
+    weatherBackground,
+    setWeatherBackground,
     calMainZoom,
     adjustCalMainZoom,
     calSidebarZoom,
@@ -688,7 +705,26 @@ export function CalendarView({
   // and its source location/units live alongside in `weatherCache`
   // so a module switch (or app restart) shows the last forecast
   // immediately without waiting for a re-fetch.
-  const initialCache = useMemo(() => readWeatherCache(), [])
+  // Only seed the grid from a cache produced by the *current* provider and
+  // custom endpoint. A cache left over from another provider must never be
+  // rendered while the new source is loading (or after it fails).
+  const initialCache = useMemo(() => {
+    const cache = readWeatherCache()
+    if (!cache) return null
+    const sourceUrl =
+      weatherProvider === 'custom-json' ? weatherCustomUrl : ''
+    return cacheSourceMatches(cache, weatherProvider, sourceUrl)
+      ? cache
+      : null
+  }, [weatherProvider, weatherCustomUrl])
+  // Tracks the provider/source the in-memory forecast came from, so a
+  // fetch triggered by a provider change can drop the old data before it
+  // hits the network.
+  const weatherSourceRef = useRef<string | null>(
+    initialCache
+      ? `${weatherProvider}\n${weatherProvider === 'custom-json' ? weatherCustomUrl : ''}`
+      : null,
+  )
   const [weatherDaily, setWeatherDaily] = useState<DailyForecast[]>(
     () => initialCache?.daily ?? [],
   )
@@ -703,33 +739,72 @@ export function CalendarView({
 
   const refreshWeather = useCallback(async () => {
     if (!weatherLocation) return
+    // Cache the provider + *template* rather than the expanded request URL:
+    // templates may contain {day}/{theme}, so the expanded URL changes
+    // between fetches and would make every cached forecast look stale.
+    const sourceUrl =
+      weatherProvider === 'custom-json' ? weatherCustomUrl : ''
+    const sourceKey = `${weatherProvider}\n${sourceUrl}`
+    // Switching provider or custom endpoint invalidates what is on screen.
+    // Drop it before the request so a failed fetch can't leave the grid
+    // showing another provider's forecast.
+    if (weatherSourceRef.current !== sourceKey) {
+      weatherSourceRef.current = sourceKey
+      setWeatherDaily([])
+      setWeatherHourly([])
+      setWeatherFetchedAt(null)
+      writeWeatherCache(null)
+    }
     setWeatherSyncing(true)
     setWeatherError(null)
     try {
-      const { daily, hourly } = await fetchWeather(
-        weatherLocation,
-        weatherUnits,
-        undefined,
-        weatherPastDays,
-      )
+      let result: { daily: DailyForecast[]; hourly: HourlyForecast[] }
+      if (weatherProvider === 'custom-json') {
+        const fetched = await fetchCustomWeatherJson(
+          weatherCustomUrl,
+          weatherLocation,
+          weatherUnits,
+          undefined,
+          undefined,
+        )
+        result = fetched.result
+      } else {
+        result = await fetchWeather(
+          weatherLocation,
+          weatherUnits,
+          undefined,
+          weatherPastDays,
+        )
+      }
+      // The provider/source may have changed again while this request was in
+      // flight; drop a result that belongs to the previous source.
+      if (weatherSourceRef.current !== sourceKey) return
       const now = Date.now()
-      setWeatherDaily(daily)
-      setWeatherHourly(hourly)
+      setWeatherDaily(result.daily)
+      setWeatherHourly(result.hourly)
       setWeatherFetchedAt(now)
       writeWeatherCache({
         fetchedAt: now,
         location: weatherLocation,
         units: weatherUnits,
         pastDays: weatherPastDays,
-        daily,
-        hourly,
+        provider: weatherProvider,
+        sourceUrl,
+        daily: result.daily,
+        hourly: result.hourly,
       })
     } catch (e) {
       setWeatherError(e instanceof Error ? e.message : String(e))
     } finally {
       setWeatherSyncing(false)
     }
-  }, [weatherLocation, weatherUnits, weatherPastDays])
+  }, [
+    weatherLocation,
+    weatherUnits,
+    weatherPastDays,
+    weatherProvider,
+    weatherCustomUrl,
+  ])
 
   // Re-fetch when location or units change, plus a periodic refresh
   // on the cadence the user picked. `refreshMinutes === 0` disables
@@ -737,11 +812,14 @@ export function CalendarView({
   useEffect(() => {
     if (!weatherLocation) return
     // Only auto-fetch on (re)mount if the cached forecast is for a
-    // different location/units or older than the refresh window. The
-    // useMemo-seeded cache survives a module switch unchanged.
+    // different location/units/provider or older than the refresh window.
+    // The useMemo-seeded cache survives a module switch unchanged.
     const cache = readWeatherCache()
+    const sourceUrl =
+      weatherProvider === 'custom-json' ? weatherCustomUrl : ''
     const stale =
       !cache ||
+      !cacheSourceMatches(cache, weatherProvider, sourceUrl) ||
       cache.location.latitude !== weatherLocation.latitude ||
       cache.location.longitude !== weatherLocation.longitude ||
       cache.units !== weatherUnits ||
@@ -755,6 +833,8 @@ export function CalendarView({
     weatherPastDays,
     weatherRefreshMin,
     refreshWeather,
+    weatherProvider,
+    weatherCustomUrl,
   ])
 
   useEffect(() => {
@@ -819,6 +899,51 @@ export function CalendarView({
       writeWeatherCache(null)
     }
   }, [setWeatherLocationPref])
+
+  // Weather detail popover: anchored dialog showing hourly breakdown + any
+  // configured external panel. Null when closed.
+  const [weatherDetail, setWeatherDetail] = useState<{
+    day: Date
+    anchor: { x: number; y: number }
+  } | null>(null)
+
+  const openWeatherDetail = useCallback(
+    (day: Date, anchor: { x: number; y: number }) => {
+      setWeatherDetail({ day, anchor })
+    },
+    [],
+  )
+
+  // Stable handler for the grids' weather cells. MonthGrid passes a day key
+  // (YYYY-MM-DD) plus the click coordinates; TimeGrid passes a Date (the hour
+  // is informational only — the popover always shows the whole day).
+  const onOpenWeather = useCallback(
+    (key: string, coords: { x: number; y: number }) => {
+      const [year, month, day] = key.split('-').map(Number)
+      if (!year || !month || !day) return
+      openWeatherDetail(new Date(year, month - 1, day), coords)
+    },
+    [openWeatherDetail],
+  )
+
+  const onOpenWeatherAtTime = useCallback(
+    (day: Date, _hour: number | null, coords: { x: number; y: number }) => {
+      openWeatherDetail(day, coords)
+    },
+    [openWeatherDetail],
+  )
+
+  // Whether the toolbar weather button should appear. Show it whenever a
+  // native source is configured OR a valid external panel is set, so the
+  // external-only workflow still has a quick entry point.
+  const weatherButtonVisible = useMemo(() => {
+    if (weatherLocation) return true
+    if (weatherExternalPanel === 'yr')
+      return parseYrPlaceId(weatherYrPlace) !== null
+    if (weatherExternalPanel === 'custom')
+      return isStaticWeatherUrl(weatherCustomEmbedUrl)
+    return false
+  }, [weatherLocation, weatherExternalPanel, weatherYrPlace, weatherCustomEmbedUrl])
 
   // Per-calendar in-flight sync set (drives the row spinners). The
   // existing loadingCount is a coarse total — we want per-row feedback.
@@ -2997,6 +3122,36 @@ export function CalendarView({
             </button>
           )}
 
+          {weatherButtonVisible && (
+            <button
+              type="button"
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect()
+                openWeatherDetail(selected, {
+                  x: rect.left + rect.width / 2,
+                  y: rect.bottom + 8,
+                })
+              }}
+              aria-label="Weather details"
+              title="Weather details"
+              className="flex h-7 w-7 items-center justify-center rounded-md border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text"
+            >
+              <svg
+                viewBox="0 0 16 16"
+                className="h-3.5 w-3.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
+                <circle cx="8" cy="8" r="3" />
+                <path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3.05 3.05l1.06 1.06M11.89 11.89l1.06 1.06M3.05 12.95l1.06-1.06M11.89 4.11l1.06-1.06" />
+              </svg>
+            </button>
+          )}
+
           <div className="relative">
             <button
               type="button"
@@ -3039,6 +3194,18 @@ export function CalendarView({
                 onSetWeatherRefreshMin={setWeatherRefreshMin}
                 weatherPastDays={weatherPastDays}
                 onSetWeatherPastDays={setWeatherPastDays}
+                weatherProvider={weatherProvider}
+                onSetWeatherProvider={setWeatherProvider}
+                weatherCustomUrl={weatherCustomUrl}
+                onSetWeatherCustomUrl={setWeatherCustomUrl}
+                weatherExternalPanel={weatherExternalPanel}
+                onSetWeatherExternalPanel={setWeatherExternalPanel}
+                weatherYrPlace={weatherYrPlace}
+                onSetWeatherYrPlace={setWeatherYrPlace}
+                weatherCustomEmbedUrl={weatherCustomEmbedUrl}
+                onSetWeatherCustomEmbedUrl={setWeatherCustomEmbedUrl}
+                weatherBackground={weatherBackground}
+                onSetWeatherBackground={setWeatherBackground}
                 weatherSyncing={weatherSyncing}
                 weatherFetchedAt={weatherLocation ? weatherFetchedAt : null}
                 weatherError={weatherLocation ? weatherError : null}
@@ -3101,6 +3268,8 @@ export function CalendarView({
             weatherByDay={weatherByDay}
             weatherUnits={weatherUnits}
             showWeekNum={showWeekNum}
+            weatherBackground={weatherBackground}
+            onOpenWeather={onOpenWeather}
           />
         ) : (
           <TimeGrid
@@ -3137,6 +3306,8 @@ export function CalendarView({
             onOpenBirthday={openBirthday}
             weatherByHour={weatherByHour}
             weatherUnits={weatherUnits}
+            weatherBackground={weatherBackground}
+            onOpenWeather={onOpenWeatherAtTime}
           />
         )}
       </div>
@@ -3341,6 +3512,24 @@ export function CalendarView({
             openBirthday(b)
           }}
           onClose={() => setDayPopover(null)}
+        />
+      )}
+
+      {weatherDetail && (
+        <WeatherDetailPopover
+          // Remount per day so the active tab starts from the correct
+          // default (hourly when native data exists, external otherwise).
+          key={dayKey(weatherDetail.day)}
+          day={weatherDetail.day}
+          daily={weatherByDay.get(dayKey(weatherDetail.day)) ?? null}
+          hourly={weatherHourly}
+          units={weatherUnits}
+          location={weatherLocation}
+          externalPanel={weatherExternalPanel}
+          yrPlace={weatherYrPlace}
+          customEmbedUrl={weatherCustomEmbedUrl}
+          anchor={weatherDetail.anchor}
+          onClose={() => setWeatherDetail(null)}
         />
       )}
 

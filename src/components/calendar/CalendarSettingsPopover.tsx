@@ -5,12 +5,22 @@ import { OpenInWindowRow } from '../OpenInWindowRow'
 import { SettingsSection } from '../SettingsSection'
 import { SettingsWindow } from '../SettingsWindow'
 import { BDAY_UNCATEGORISED } from '../../services/birthdays'
+import { openExternal } from '../../services/social'
 import {
+  WEATHER_EXTERNAL_PANEL_OPTIONS,
   WEATHER_PAST_DAYS_OPTIONS,
+  WEATHER_PROVIDER_OPTIONS,
   WEATHER_REFRESH_OPTIONS,
+  buildYrForecastUrl,
+  buildYrTableUrl,
+  expandCustomWeatherUrl,
   geocodeCity,
+  isStaticWeatherUrl,
+  parseYrPlaceId,
   type GeocodeResult,
+  type WeatherExternalPanel,
   type WeatherLocation,
+  type WeatherProvider,
   type WeatherUnits,
 } from '../../services/weather'
 import {
@@ -67,6 +77,18 @@ interface Props {
   onSetWeatherRefreshMin: (min: number) => void
   weatherPastDays: number
   onSetWeatherPastDays: (days: number) => void
+  weatherProvider?: WeatherProvider
+  onSetWeatherProvider?: (v: WeatherProvider) => void
+  weatherCustomUrl?: string
+  onSetWeatherCustomUrl?: (v: string) => void
+  weatherExternalPanel?: WeatherExternalPanel
+  onSetWeatherExternalPanel?: (v: WeatherExternalPanel) => void
+  weatherYrPlace?: string
+  onSetWeatherYrPlace?: (v: string) => void
+  weatherCustomEmbedUrl?: string
+  onSetWeatherCustomEmbedUrl?: (v: string) => void
+  weatherBackground?: boolean
+  onSetWeatherBackground?: (v: boolean) => void
   weatherSyncing: boolean
   weatherFetchedAt: number | null
   weatherError: string | null
@@ -120,6 +142,18 @@ export function CalendarSettingsPopover({
   onSetWeatherRefreshMin,
   weatherPastDays,
   onSetWeatherPastDays,
+  weatherProvider = 'open-meteo',
+  onSetWeatherProvider,
+  weatherCustomUrl = '',
+  onSetWeatherCustomUrl,
+  weatherExternalPanel = 'none',
+  onSetWeatherExternalPanel,
+  weatherYrPlace = '',
+  onSetWeatherYrPlace,
+  weatherCustomEmbedUrl = '',
+  onSetWeatherCustomEmbedUrl,
+  weatherBackground = false,
+  onSetWeatherBackground,
   weatherSyncing,
   weatherFetchedAt,
   weatherError,
@@ -256,6 +290,18 @@ export function CalendarSettingsPopover({
       onSetRefreshMin={onSetWeatherRefreshMin}
       pastDays={weatherPastDays}
       onSetPastDays={onSetWeatherPastDays}
+      provider={weatherProvider}
+      onSetProvider={onSetWeatherProvider}
+      customUrl={weatherCustomUrl}
+      onSetCustomUrl={onSetWeatherCustomUrl}
+      externalPanel={weatherExternalPanel}
+      onSetExternalPanel={onSetWeatherExternalPanel}
+      yrPlace={weatherYrPlace}
+      onSetYrPlace={onSetWeatherYrPlace}
+      customEmbedUrl={weatherCustomEmbedUrl}
+      onSetCustomEmbedUrl={onSetWeatherCustomEmbedUrl}
+      background={weatherBackground}
+      onSetBackground={onSetWeatherBackground}
       syncing={weatherSyncing}
       fetchedAt={weatherFetchedAt}
       error={weatherError}
@@ -550,6 +596,18 @@ export function WeatherSection({
   onSetRefreshMin,
   pastDays,
   onSetPastDays,
+  provider = 'open-meteo',
+  onSetProvider,
+  customUrl = '',
+  onSetCustomUrl,
+  externalPanel = 'none',
+  onSetExternalPanel,
+  yrPlace = '',
+  onSetYrPlace,
+  customEmbedUrl = '',
+  onSetCustomEmbedUrl,
+  background = false,
+  onSetBackground,
   syncing = false,
   fetchedAt = null,
   error = null,
@@ -563,6 +621,18 @@ export function WeatherSection({
   onSetRefreshMin: (m: number) => void
   pastDays: number
   onSetPastDays: (n: number) => void
+  provider?: WeatherProvider
+  onSetProvider?: (v: WeatherProvider) => void
+  customUrl?: string
+  onSetCustomUrl?: (v: string) => void
+  externalPanel?: WeatherExternalPanel
+  onSetExternalPanel?: (v: WeatherExternalPanel) => void
+  yrPlace?: string
+  onSetYrPlace?: (v: string) => void
+  customEmbedUrl?: string
+  onSetCustomEmbedUrl?: (v: string) => void
+  background?: boolean
+  onSetBackground?: (v: boolean) => void
   syncing?: boolean
   fetchedAt?: number | null
   error?: string | null
@@ -575,6 +645,11 @@ export function WeatherSection({
     location ? String(location.longitude) : '',
   )
   const [label, setLabel] = useState(location?.label ?? '')
+  const [customUrlDraft, setCustomUrlDraft] = useState(customUrl)
+  const [yrPlaceDraft, setYrPlaceDraft] = useState(yrPlace)
+  const [customEmbedUrlDraft, setCustomEmbedUrlDraft] = useState(
+    customEmbedUrl,
+  )
   // Re-sync the inputs when the live location changes from outside
   // (e.g. cleared via the "Off" button). The lint rule is suppressed
   // because mirroring a prop change into local input drafts IS the
@@ -585,7 +660,10 @@ export function WeatherSection({
     setLat(location ? String(location.latitude) : '')
     setLon(location ? String(location.longitude) : '')
     setLabel(location?.label ?? '')
-  }, [location])
+    setCustomUrlDraft(customUrl)
+    setYrPlaceDraft(yrPlace)
+    setCustomEmbedUrlDraft(customEmbedUrl)
+  }, [location, customUrl, yrPlace, customEmbedUrl])
 
   const latN = Number(lat)
   const lonN = Number(lon)
@@ -601,21 +679,131 @@ export function WeatherSection({
     lonN <= 180
   const canApply = latValid && lonValid
 
+  const customUrlValid =
+    customUrlDraft.trim() === '' ||
+    expandCustomWeatherUrl(customUrlDraft, {
+      lat: 0,
+      lon: 0,
+      label: '',
+      units,
+      theme: 'light',
+    }) !== null
+  const customUrlChanged = customUrlDraft.trim() !== customUrl
+
+  const yrId = parseYrPlaceId(yrPlaceDraft)
+  const yrPlaceValid = yrPlaceDraft.trim() === '' || yrId !== null
+  const yrPlaceChanged = yrPlaceDraft.trim() !== yrPlace
+
+  const customEmbedUrlValid =
+    customEmbedUrlDraft.trim() === '' ||
+    (location
+      ? expandCustomWeatherUrl(customEmbedUrlDraft, {
+          lat: location.latitude,
+          lon: location.longitude,
+          label: location.label,
+          units,
+          theme: 'light',
+        }) !== null
+      : isStaticWeatherUrl(customEmbedUrlDraft))
+  const customEmbedUrlChanged =
+    customEmbedUrlDraft.trim() !== customEmbedUrl
+
+  const commitCustomUrl = () => {
+    if (!onSetCustomUrl || !customUrlValid) return
+    const next = customUrlDraft.trim()
+    if (next !== customUrl) onSetCustomUrl(next)
+  }
+  const commitYrPlace = () => {
+    if (!onSetYrPlace || !yrPlaceValid) return
+    const next = yrPlaceDraft.trim()
+    if (next !== yrPlace) onSetYrPlace(next)
+  }
+  const commitCustomEmbedUrl = () => {
+    if (!onSetCustomEmbedUrl || !customEmbedUrlValid) return
+    const next = customEmbedUrlDraft.trim()
+    if (next !== customEmbedUrl) onSetCustomEmbedUrl(next)
+  }
+
   return (
     <div className="space-y-2 px-3 py-2">
       <p className="text-[11px] text-text-faint">
-        Open-Meteo (free, no key). Search for a city or enter
-        coordinates manually.
+        Choose a native data source and optionally add an external panel.
       </p>
-      <CitySearch
-        onPick={(r) => {
-          onSetLocation({
-            latitude: r.latitude,
-            longitude: r.longitude,
-            label: r.label,
-          })
-        }}
-      />
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs text-text-muted">Data source</span>
+        <select
+          value={provider}
+          onChange={(e) =>
+            onSetProvider?.(e.target.value as WeatherProvider)
+          }
+          aria-label="Weather data source"
+          className="rounded-md border border-border bg-surface-2 px-1.5 py-1 text-xs text-text outline-none focus:border-border-strong"
+        >
+          {WEATHER_PROVIDER_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      {provider === 'open-meteo' && (
+        <p className="text-[11px] text-text-faint">
+          Open-Meteo (free, no key). Search for a city or enter
+          coordinates manually.
+        </p>
+      )}
+      {provider === 'custom-json' && (
+        <p className="text-[11px] text-text-faint">
+          Custom JSON endpoint. Use placeholders{' '}
+          <code className="text-text-muted">{'{lat} {lon} {units}'}</code> in
+          the URL. This source needs a native latitude/longitude below so the
+          placeholders can be expanded; to show a location-free embed instead,
+          use the external Custom URL panel.
+        </p>
+      )}
+      {provider === 'custom-json' ? (
+        <div className="space-y-1">
+          <input
+            type="text"
+            value={customUrlDraft}
+            placeholder="https://example.com/weather.json?lat={lat}&lon={lon}"
+            aria-label="Custom JSON URL"
+            onChange={(e) => setCustomUrlDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                commitCustomUrl()
+              }
+            }}
+            onBlur={commitCustomUrl}
+            className={`w-full rounded-md border bg-surface-2 px-1.5 py-1 text-xs text-text outline-none focus:border-border-strong ${
+              customUrlDraft && !customUrlValid
+                ? 'border-danger/60'
+                : 'border-border'
+            }`}
+          />
+          {customUrlDraft && !customUrlValid && (
+            <p className="text-[11px] text-danger" role="alert">
+              URL must start with http:// or https://.
+            </p>
+          )}
+          {customUrlChanged && customUrlValid && (
+            <p className="text-[11px] text-text-faint">
+              Press Enter or leave the field to apply.
+            </p>
+          )}
+        </div>
+      ) : (
+        <CitySearch
+          onPick={(r) => {
+            onSetLocation({
+              latitude: r.latitude,
+              longitude: r.longitude,
+              label: r.label,
+            })
+          }}
+        />
+      )}
       <div className="grid grid-cols-2 gap-1.5">
         <input
           type="number"
@@ -735,6 +923,121 @@ export function WeatherSection({
             </option>
           ))}
         </select>
+      </div>
+      <div className="border-t border-border pt-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs text-text-muted">External panel</span>
+          <select
+            value={externalPanel}
+            onChange={(e) =>
+              onSetExternalPanel?.(e.target.value as WeatherExternalPanel)
+            }
+            aria-label="External weather panel"
+            className="rounded-md border border-border bg-surface-2 px-1.5 py-1 text-xs text-text outline-none focus:border-border-strong"
+          >
+            {WEATHER_EXTERNAL_PANEL_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        {externalPanel === 'yr' && (
+          <div className="space-y-1 pt-1">
+            <input
+              type="text"
+              value={yrPlaceDraft}
+              placeholder="Yr place ID or URL"
+              aria-label="Yr place ID or URL"
+              onChange={(e) => setYrPlaceDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  commitYrPlace()
+                }
+              }}
+              onBlur={commitYrPlace}
+              className={`w-full rounded-md border bg-surface-2 px-1.5 py-1 text-xs text-text outline-none focus:border-border-strong ${
+                yrPlaceDraft && !yrPlaceValid
+                  ? 'border-danger/60'
+                  : 'border-border'
+              }`}
+            />
+            {yrPlaceDraft && !yrPlaceValid && (
+              <p className="text-[11px] text-danger" role="alert">
+                Paste a Yr URL or enter a place ID like 1-72837.
+              </p>
+            )}
+            {yrId && (
+              <p className="text-[11px] text-text-faint">
+                Embed{' '}
+                <button
+                  type="button"
+                  onClick={() => void openExternal(buildYrTableUrl(yrId))}
+                  className="underline hover:text-text"
+                >
+                  table
+                </button>
+                {' · '}
+                <button
+                  type="button"
+                  onClick={() => void openExternal(buildYrForecastUrl(yrId))}
+                  className="underline hover:text-text"
+                >
+                  full forecast
+                </button>
+              </p>
+            )}
+            {yrPlaceChanged && yrPlaceValid && (
+              <p className="text-[11px] text-text-faint">
+                Press Enter or leave the field to apply.
+              </p>
+            )}
+          </div>
+        )}
+        {externalPanel === 'custom' && (
+          <div className="space-y-1 pt-1">
+            <input
+              type="text"
+              value={customEmbedUrlDraft}
+              placeholder="https://example.com/embed"
+              aria-label="Custom embed URL"
+              onChange={(e) => setCustomEmbedUrlDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  commitCustomEmbedUrl()
+                }
+              }}
+              onBlur={commitCustomEmbedUrl}
+              className={`w-full rounded-md border bg-surface-2 px-1.5 py-1 text-xs text-text outline-none focus:border-border-strong ${
+                customEmbedUrlDraft && !customEmbedUrlValid
+                  ? 'border-danger/60'
+                  : 'border-border'
+              }`}
+            />
+            {customEmbedUrlDraft && !customEmbedUrlValid && (
+              <p className="text-[11px] text-danger" role="alert">
+                {location
+                  ? 'Enter a valid http:// or https:// URL.'
+                  : 'Set a native location to use {placeholders}, or enter a complete http:// or https:// URL.'}
+              </p>
+            )}
+            {customEmbedUrlChanged && customEmbedUrlValid && (
+              <p className="text-[11px] text-text-faint">
+                Press Enter or leave the field to apply.
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+      <div className="flex items-center justify-between gap-2 pt-1">
+        <span className="text-xs text-text-muted">Tint grid backgrounds</span>
+        <Toggle
+          on={background}
+          onClick={() => onSetBackground?.(!background)}
+          label="Tint grid backgrounds with weather"
+        />
       </div>
       {onRefresh && error && (
         <p className="text-[11px] text-danger" role="alert">

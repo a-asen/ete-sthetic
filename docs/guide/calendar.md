@@ -137,8 +137,42 @@ collection:
 
 - **Birthdays** — `BDAY` values from your [contacts](/guide/contacts) are
   projected onto the calendar (`services/birthdays.ts`).
-- **Weather** — an experimental weather layer (`services/weather.ts`). This is
-  still evolving; treat it as a preview.
+- **Weather** — a native forecast layer plus an optional external panel.
+  - **Native source** — choose Open-Meteo (free, no key) or a **Custom JSON**
+    endpoint. Custom JSON needs a native latitude/longitude so placeholders
+    in the URL can be expanded; it is not a location-free embed. Custom URLs
+    may contain placeholders: `{lat}`, `{lon}`, `{label}`, `{units}`
+    (`celsius`/`fahrenheit`), `{theme}` (`light`/`dark`), and `{day}`
+    (default `YYYY-MM-DD`). Only `http://`/`https://` templates are accepted;
+    invalid or non-HTTP(S) templates are rejected. The expected response is:
+    `{daily:[{date, tempMin, tempMax, code}], hourly:[{time, temp, code}]}`
+    (aliases `dayKey` and `key` also work). Dates must be real calendar days,
+    temperatures and WMO codes must be numbers (no string/null coercion), and
+    codes must be integers in `0..99`. Hourly stamps accept both
+    `YYYY-MM-DDTHH:MM` and `YYYY-MM-DD@HH`.
+  - **External panel** — configure an embedded iframe shown as a tab in the
+    weather details popover. Select **Yr.no table** and paste a Yr place URL
+    or ID (e.g. `1-72837`); the app builds the official embed URL and a link
+    to the full forecast in the user's language. Select **Custom URL** to
+    embed a safe `http(s)` page. With a native location set, placeholders are
+    expanded as with the custom JSON source. Without a native location the
+    URL must be a complete static `http(s)` address — unresolved
+    `{placeholders}` are rejected. Invalid configuration shows a hint instead
+    of an iframe, and embeds run with a restrictive sandbox. The panel is
+    intentionally passive — no MET Locationforecast integration is included.
+  - **Tint grid backgrounds** — subtle color-mix tints per weather condition
+    (clear, partly cloudy, cloud, fog, rain, snow, thunder) layered over the
+    existing event-heatmap cells in Month view and the weather-strip/day-header
+    cells in day/week/3-day views. Uses the native forecast only.
+  - **Click for details** — clicking a month-cell weather label or a
+    weather-strip chip opens a `WeatherDetailPopover` with that day's hourly
+    breakdown plus the configured external panel. A compact **Weather** toolbar
+    button (visible whenever a native location or valid external panel is
+    configured) opens the same popover for the selected day. The
+    popover tracks live theme changes so the Yr iframe stays in the correct
+    light/dark mode while open. When both native data and an external panel
+    are configured, the popover shows two tabs; if only an external panel is
+    configured, it opens directly on that panel.
 
 ## Related
 
