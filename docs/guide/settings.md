@@ -51,8 +51,8 @@ preferences in one place, organised in collapsible sections:
 - **Tasks** — display, lists, navigation, zoom, sync, task row, focus,
   keyboard shortcuts, window, and task blueprints.
 - **Calendar** — display, birthday categories, timezone, weather (native
-  source, external Yr/custom panel, tinted backgrounds), zoom, sort, visible
-  hours, and pop-out.
+  source, external Yr/custom panel, hourly grid weather and condition tints),
+  zoom, sort, visible hours, and pop-out.
 - **Contacts** — zoom, sync, sort, focus, and pop-out.
 
 The left-hand navigation is grouped by module and can be expanded or collapsed.

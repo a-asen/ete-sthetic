@@ -160,13 +160,17 @@ collection:
     `{placeholders}` are rejected. Invalid configuration shows a hint instead
     of an iframe, and embeds run with a restrictive sandbox. The panel is
     intentionally passive — no MET Locationforecast integration is included.
-  - **Tint grid backgrounds** — subtle color-mix tints per weather condition
-    (clear, partly cloudy, cloud, fog, rain, snow, thunder) layered over the
-    existing event-heatmap cells in Month view and the weather-strip/day-header
-    cells in day/week/3-day views. Uses the native forecast only.
-  - **Click for details** — clicking a month-cell weather label or a
-    weather-strip chip opens a `WeatherDetailPopover` with that day's hourly
-    breakdown plus the configured external panel. A compact **Weather** toolbar
+  - **Hourly weather in grid** — when enabled, day/week views show a compact
+    weather icon and temperature beside each hour that has forecast data
+    (single-day view also shows the condition label). The same toggle applies
+    subtle color-mix tints per weather condition (clear, partly cloudy, cloud,
+    fog, rain, snow, thunder) layered over the existing event-heatmap cells in
+    Month view and the weather-strip/day-header cells in day/week/3-day views.
+    Uses the native forecast only.
+  - **Click for details** — clicking a month-cell weather label, a
+    weather-strip chip, or an hourly icon in a day/week column opens a
+    `WeatherDetailPopover` with that day's hourly breakdown plus the configured
+    external panel. A compact **Weather** toolbar
     button (visible whenever a native location or valid external panel is
     configured) opens the same popover for the selected day. The
     popover tracks live theme changes so the Yr iframe stays in the correct

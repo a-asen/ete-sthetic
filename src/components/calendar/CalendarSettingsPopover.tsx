@@ -1031,13 +1031,20 @@ export function WeatherSection({
           </div>
         )}
       </div>
-      <div className="flex items-center justify-between gap-2 pt-1">
-        <span className="text-xs text-text-muted">Tint grid backgrounds</span>
-        <Toggle
-          on={background}
-          onClick={() => onSetBackground?.(!background)}
-          label="Tint grid backgrounds with weather"
-        />
+      <div className="space-y-1 pt-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs text-text-muted">Hourly weather in grid</span>
+          <Toggle
+            on={background}
+            onClick={() => onSetBackground?.(!background)}
+            label="Show hourly weather in the calendar grid"
+          />
+        </div>
+        <p className="text-[11px] text-text-faint">
+          Shows an icon and temperature beside each hour in day and week views,
+          and applies subtle condition tints to the grid cells. Uses the native
+          forecast.
+        </p>
       </div>
       {onRefresh && error && (
         <p className="text-[11px] text-danger" role="alert">

@@ -1211,6 +1211,60 @@ export function TimeGrid({
                     style={{ top: `${h * hourPx}px`, height: `${hourPx}px` }}
                   />
                 ))}
+                {/* Hour-by-hour weather beside the events. One compact
+                    button per hour cell, pinned to the column's left edge.
+                    Rendered before the events (and without a z-index) so
+                    event blocks paint above it and stay readable. Hours
+                    past midnight in the +1d extension read from the
+                    following day's forecast. */}
+                {weatherBackground &&
+                  hours.map((h) => {
+                    const forecastDay = addDays(d, Math.floor(h / 24))
+                    const forecastHour = h % 24
+                    const fk = dayKey(forecastDay)
+                    const hh = String(forecastHour).padStart(2, '0')
+                    const w = weatherByHour.get(`${fk}@${hh}`)
+                    if (!w) return null
+                    const hourLabel = `${hh}:00`
+                    const dayLabel = forecastDay.toLocaleDateString([], {
+                      weekday: 'short',
+                      month: 'short',
+                      day: 'numeric',
+                    })
+                    const condition = weatherLabel(w.code)
+                    const temp = Math.round(w.temp)
+                    const unit = unitSuffix(weatherUnits)
+                    return (
+                      <button
+                        key={`wx-${h}`}
+                        type="button"
+                        data-weather-hour={`${fk}@${hh}`}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          onOpenWeather?.(forecastDay, forecastHour, {
+                            x: e.clientX,
+                            y: e.clientY,
+                          })
+                        }}
+                        aria-label={`Weather for ${dayLabel} at ${hourLabel}: ${condition}, ${temp}${unit}. Click for details.`}
+                        title={`${hourLabel} · ${condition} · ${temp}${unit} · click for details`}
+                        className="absolute left-0.5 flex max-w-full cursor-pointer items-center gap-1 overflow-hidden rounded-sm px-0.5 text-[10px] leading-none text-text-muted hover:bg-surface-2/70 hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                        style={{
+                          top: `${h * hourPx}px`,
+                          height: `${hourPx}px`,
+                        }}
+                      >
+                        <span aria-hidden>{weatherIcon(w.code)}</span>
+                        <span className="shrink-0 tabular-nums">{temp}°</span>
+                        {single && (
+                          <span className="truncate text-text-faint">
+                            {condition}
+                          </span>
+                        )}
+                      </button>
+                    )
+                  })}
                 {extendH > 0 && (
                   // Prominent dashed rule at midnight marking where the
                   // next day's extension begins.
