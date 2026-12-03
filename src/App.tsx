@@ -629,7 +629,7 @@ function MainApp() {
             title="Settings (appearance, modules, account)"
             className="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text"
           >
-            <AppIcon name="wrench" className="h-5 w-5" />
+            <AppIcon name="sliders" className="h-5 w-5" />
           </button>
           <div className="h-8 w-px bg-border" aria-hidden="true" />
           <ModuleSwitch
