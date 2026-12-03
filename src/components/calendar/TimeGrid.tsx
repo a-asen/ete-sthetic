@@ -8,10 +8,14 @@ import type {
   WeatherUnits,
 } from '../../services/weather'
 import {
+  formatPrecip,
+  formatWind,
+  precipUnitSuffix,
   unitSuffix,
   weatherConditionTint,
   weatherIcon,
   weatherLabel,
+  windUnitSuffix,
 } from '../../services/weather'
 import {
   addDays,
@@ -30,6 +34,11 @@ const GUTTER_PX = 48 // 3rem gutter before the day columns
 // event in a cluster stops short of it) so there's always somewhere to
 // press-and-drag a new event even when the day is otherwise full.
 const EVENT_RIGHT_GUTTER_PX = 16
+// Width reserved for the per-hour weather block when the hourly grid is
+// on. Events start after it so the forecast stays readable; single-day
+// view gets more room for the condition label and units.
+const WEATHER_GUTTER_PX = 50
+const WEATHER_GUTTER_SINGLE_PX = 132
 
 function snap(min: number, maxMin: number = 24 * 60): number {
   return Math.max(
@@ -254,6 +263,14 @@ export function TimeGrid({
     [totalH],
   )
   const single = days.length === 1
+  // The hourly grid only reshapes the layout when it actually has data
+  // to show. With the toggle on but no forecast, keep the normal layout.
+  const hourlyWeatherOn = !!weatherBackground && weatherByHour.size > 0
+  const weatherGutterPx = hourlyWeatherOn
+    ? single
+      ? WEATHER_GUTTER_SINGLE_PX
+      : WEATHER_GUTTER_PX
+    : 0
 
   // Live "now" for the current-time indicator; ticks each minute. It
   // lives in the display timezone (render space), like everything else
@@ -613,9 +630,11 @@ export function TimeGrid({
       </div>
 
       {/* Hourly weather strip — four chips per day (00/06/12/18) of
-          icon + temp. Only rendered when at least one hour in the
-          visible range has data. */}
-      {(() => {
+          icon + temp. Hidden when the hourly grid is shown: the
+          per-hour block already carries the forecast. Only rendered
+          when at least one hour in the visible range has data. */}
+      {!hourlyWeatherOn &&
+        (() => {
         const SAMPLE_HOURS = [0, 6, 12, 18]
         let any = false
         for (const d of days) {
@@ -1234,6 +1253,20 @@ export function TimeGrid({
                     const condition = weatherLabel(w.code)
                     const temp = Math.round(w.temp)
                     const unit = unitSuffix(weatherUnits)
+                    const precip =
+                      w.precip !== undefined
+                        ? formatPrecip(w.precip, weatherUnits)
+                        : null
+                    const wind =
+                      w.wind !== undefined ? formatWind(w.wind) : null
+                    const detailBits = [
+                      precip !== null
+                        ? `${precip}${precipUnitSuffix(weatherUnits)} precipitation`
+                        : null,
+                      wind !== null
+                        ? `${wind}${windUnitSuffix(weatherUnits)} wind`
+                        : null,
+                    ].filter(Boolean)
                     return (
                       <button
                         key={`wx-${h}`}
@@ -1247,19 +1280,40 @@ export function TimeGrid({
                             y: e.clientY,
                           })
                         }}
-                        aria-label={`Weather for ${dayLabel} at ${hourLabel}: ${condition}, ${temp}${unit}. Click for details.`}
-                        title={`${hourLabel} · ${condition} · ${temp}${unit} · click for details`}
-                        className="absolute left-0.5 flex max-w-full cursor-pointer items-center gap-1 overflow-hidden rounded-sm px-0.5 text-[10px] leading-none text-text-muted hover:bg-surface-2/70 hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                        aria-label={`Weather for ${dayLabel} at ${hourLabel}: ${condition}, ${temp}${unit}${detailBits.length > 0 ? `, ${detailBits.join(', ')}` : ''}. Click for details.`}
+                        title={`${hourLabel} · ${condition} · ${temp}${unit}${detailBits.length > 0 ? ` · ${detailBits.join(' · ')}` : ''} · click for details`}
+                        className="absolute left-0.5 flex cursor-pointer flex-col items-start justify-center gap-px overflow-hidden rounded-sm px-0.5 text-[10px] leading-none text-text-muted hover:bg-surface-2/70 hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                         style={{
                           top: `${h * hourPx}px`,
                           height: `${hourPx}px`,
+                          width: `${weatherGutterPx - 4}px`,
                         }}
                       >
-                        <span aria-hidden>{weatherIcon(w.code)}</span>
-                        <span className="shrink-0 tabular-nums">{temp}°</span>
-                        {single && (
-                          <span className="truncate text-text-faint">
-                            {condition}
+                        <span className="flex max-w-full items-center gap-1">
+                          <span aria-hidden className="shrink-0">
+                            {weatherIcon(w.code)}
+                          </span>
+                          <span className="shrink-0 tabular-nums">{temp}°</span>
+                          {single && (
+                            <span className="truncate text-text-faint">
+                              {condition}
+                            </span>
+                          )}
+                        </span>
+                        {(precip !== null || wind !== null) && (
+                          <span className="flex max-w-full items-center gap-0.5 overflow-hidden text-[8px] leading-none text-text-faint">
+                            {precip !== null && (
+                              <span className="shrink-0">
+                                💧{precip}
+                                {single ? precipUnitSuffix(weatherUnits) : ''}
+                              </span>
+                            )}
+                            {wind !== null && (
+                              <span className="shrink-0">
+                                🌬{wind}
+                                {single ? windUnitSuffix(weatherUnits) : ''}
+                              </span>
+                            )}
                           </span>
                         )}
                       </button>
@@ -1376,9 +1430,13 @@ export function TimeGrid({
                       style={{
                         top: `${topPx}px`,
                         height: `${heightPx}px`,
-                        left: `calc(${(col / cols) * 100}% + 2px)`,
+                        left: `calc(${(col / cols) * 100}% + ${
+                          2 + weatherGutterPx
+                        }px)`,
                         width: `calc(${(span / cols) * 100}% - ${
-                          col + span === cols ? 4 + EVENT_RIGHT_GUTTER_PX : 4
+                          4 +
+                          weatherGutterPx +
+                          (col + span === cols ? EVENT_RIGHT_GUTTER_PX : 0)
                         }px)`,
                         // Calendar colour carried by the whole block: a
                         // tinted fill + left/bottom edges. Calendars
@@ -1449,10 +1507,11 @@ export function TimeGrid({
                       : drag.item.event.summary || '(no title)'
                   return (
                     <div
-                      className="pointer-events-none absolute inset-x-0.5 z-20 flex flex-col overflow-hidden rounded-sm border-2 border-accent bg-accent/25 px-1 py-0.5 text-xs text-text shadow-lg ring-1 ring-accent"
+                      className="pointer-events-none absolute right-0.5 z-20 flex flex-col overflow-hidden rounded-sm border-2 border-accent bg-accent/25 px-1 py-0.5 text-xs text-text shadow-lg ring-1 ring-accent"
                       style={{
                         top: `${(a / 60) * hourPx}px`,
                         height: `${((b - a) / 60) * hourPx}px`,
+                        left: `${weatherGutterPx + 2}px`,
                       }}
                     >
                       <span className="truncate font-medium">{label}</span>

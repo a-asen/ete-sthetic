@@ -9,12 +9,16 @@ import {
   buildYrForecastUrl,
   buildYrTableUrl,
   expandCustomWeatherUrl,
+  formatPrecip,
   formatRange,
+  formatWind,
   isStaticWeatherUrl,
   parseYrPlaceId,
+  precipUnitSuffix,
   unitSuffix,
   weatherIcon,
   weatherLabel,
+  windUnitSuffix,
   type DailyForecast,
   type HourlyForecast,
   type WeatherExternalPanel,
@@ -298,6 +302,22 @@ export function WeatherDetailPopover({
                       <span className="text-xs font-medium tabular-nums text-text">
                         {Math.round(h.temp)}{unitSuffix(units)}
                       </span>
+                      {(h.precip !== undefined || h.wind !== undefined) && (
+                        <span className="flex items-center gap-1 text-[10px] text-text-faint">
+                          {h.precip !== undefined && (
+                            <span>
+                              💧{formatPrecip(h.precip, units)}
+                              {precipUnitSuffix(units)}
+                            </span>
+                          )}
+                          {h.wind !== undefined && (
+                            <span>
+                              🌬{formatWind(h.wind)}
+                              {windUnitSuffix(units)}
+                            </span>
+                          )}
+                        </span>
+                      )}
                     </div>
                   ))}
                 </div>

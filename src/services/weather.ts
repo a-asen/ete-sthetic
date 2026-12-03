@@ -21,6 +21,9 @@ export const YR_PLACE_KEY = 'ete-sthetic.cal.weather.yrPlace'
 export const CUSTOM_EMBED_URL_KEY = 'ete-sthetic.cal.weather.customEmbedUrl'
 export const BACKGROUND_KEY = 'ete-sthetic.cal.weather.background'
 const CACHE_KEY = 'ete-sthetic.cal.weather.cache'
+// Bump when the hourly payload gains fields the UI now relies on, so a
+// cached forecast without them is refreshed instead of rendering blanks.
+export const HOURLY_DETAIL_VERSION = 2
 
 export type WeatherProvider = 'open-meteo' | 'custom-json'
 export type WeatherExternalPanel = 'none' | 'yr' | 'custom'
@@ -81,6 +84,13 @@ export interface HourlyForecast {
   temp: number
   // Open-Meteo WMO weather code (0..99). Same mapping as DailyForecast.
   code: number
+  // Precipitation amount for the hour, in millimetres (metric) or
+  // inches (imperial). Optional for back-compat with older caches and
+  // custom endpoints that don't provide it.
+  precip?: number
+  // Wind speed, in m/s (metric) or mph (imperial). Optional for the
+  // same reason.
+  wind?: number
 }
 
 export interface WeatherCache {
@@ -103,6 +113,10 @@ export interface WeatherCache {
   // older caches missing this field decode as an empty array, and the
   // next refresh repopulates.
   hourly?: HourlyForecast[]
+  // Shape version for the hourly payload. Caches written before the
+  // precipitation/wind fields existed decode as undefined and are
+  // treated as stale.
+  hourlyDetailsVersion?: number
 }
 
 // ---- location / units / refresh prefs ----
@@ -528,6 +542,8 @@ interface OpenMeteoResponse {
     time?: string[]
     temperature_2m?: number[]
     weather_code?: number[]
+    precipitation?: number[]
+    windspeed_10m?: number[]
   }
 }
 
@@ -553,9 +569,11 @@ export async function fetchWeather(
     latitude: String(location.latitude),
     longitude: String(location.longitude),
     daily: 'temperature_2m_max,temperature_2m_min,weather_code',
-    hourly: 'temperature_2m,weather_code',
+    hourly: 'temperature_2m,weather_code,precipitation,windspeed_10m',
     timezone: 'auto',
     temperature_unit: units === 'imperial' ? 'fahrenheit' : 'celsius',
+    precipitation_unit: units === 'imperial' ? 'inch' : 'mm',
+    wind_speed_unit: units === 'imperial' ? 'mph' : 'ms',
     forecast_days: String(FORECAST_DAYS),
     past_days: String(clampedPast),
   })
@@ -618,13 +636,20 @@ export async function fetchWeather(
       if (!tMatch) continue
       const dayKey = tMatch[1]
       const hour = Number(tMatch[2])
-      hourly.push({
+      const entry: HourlyForecast = {
         key: `${dayKey}@${tMatch[2]}`,
         dayKey,
         hour,
         temp: h.temperature_2m[i],
         code: h.weather_code[i],
-      })
+      }
+      // Precipitation/wind are optional in the response: keep them
+      // only when the arrays contain a finite value for this hour.
+      const precip = h.precipitation?.[i]
+      const wind = h.windspeed_10m?.[i]
+      if (isWeatherNumber(precip)) entry.precip = precip
+      if (isWeatherNumber(wind)) entry.wind = wind
+      hourly.push(entry)
     }
   }
   return { daily, hourly }
@@ -730,13 +755,18 @@ export function parseCustomWeatherResponse(
       const temp = r.temp
       const code = r.code
       if (!isWeatherNumber(temp) || !isWmoCode(code)) continue
-      hourly.push({
+      const precip = r.precip ?? r.precipitation
+      const wind = r.wind ?? r.windspeed ?? r.windSpeed
+      const entry: HourlyForecast = {
         key: `${stamp.dayKey}@${stamp.hourText}`,
         dayKey: stamp.dayKey,
         hour: stamp.hour,
         temp,
         code,
-      })
+      }
+      if (isWeatherNumber(precip)) entry.precip = precip
+      if (isWeatherNumber(wind)) entry.wind = wind
+      hourly.push(entry)
     }
   }
 
@@ -904,6 +934,35 @@ export function weatherLabel(code: number): string {
 
 export function unitSuffix(units: WeatherUnits): string {
   return units === 'imperial' ? '°F' : '°C'
+}
+
+export function precipUnitSuffix(units: WeatherUnits): string {
+  return units === 'imperial' ? 'in' : 'mm'
+}
+
+export function windUnitSuffix(units: WeatherUnits): string {
+  return units === 'imperial' ? 'mph' : 'm/s'
+}
+
+// Trim noisy trailing zeros: 1.0 -> 1, 0.20 -> 0.2. Imperial rain is
+// often hundredths of an inch, metric is usually tenths of a mm.
+export function formatPrecip(value: number, units: WeatherUnits): string {
+  if (!Number.isFinite(value)) return ''
+  const fixed =
+    units === 'imperial'
+      ? value < 1
+        ? value.toFixed(2)
+        : value.toFixed(1)
+      : value < 10
+        ? value.toFixed(1)
+        : String(Math.round(value))
+  return fixed.includes('.')
+    ? fixed.replace(/0+$/, '').replace(/\.$/, '')
+    : fixed
+}
+
+export function formatWind(value: number): string {
+  return Number.isFinite(value) ? String(Math.round(value)) : ''
 }
 
 // Compact "5° / 12" pair. Callers append unitSuffix(), producing

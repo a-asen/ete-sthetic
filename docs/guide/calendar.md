@@ -149,10 +149,12 @@ collection:
     (default `YYYY-MM-DD`). Only `http://`/`https://` templates are accepted;
     invalid or non-HTTP(S) templates are rejected. The expected response is:
     `{daily:[{date, tempMin, tempMax, code}], hourly:[{time, temp, code}]}`
-    (aliases `dayKey` and `key` also work). Dates must be real calendar days,
-    temperatures and WMO codes must be numbers (no string/null coercion), and
-    codes must be integers in `0..99`. Hourly stamps accept both
-    `YYYY-MM-DDTHH:MM` and `YYYY-MM-DD@HH`.
+    (aliases `dayKey` and `key` also work). Hourly rows may also include
+    `precip` (or `precipitation`) and `wind` (or `windspeed` / `windSpeed`);
+    both are optional and shown beside temperature when present. Dates must be
+    real calendar days, temperatures and WMO codes must be numbers (no
+    string/null coercion), and codes must be integers in `0..99`. Hourly
+    stamps accept both `YYYY-MM-DDTHH:MM` and `YYYY-MM-DD@HH`.
   - **External panel** — configure an embedded iframe shown as a tab in the
     weather details popover. Select **Yr.no table** and paste a Yr place URL
     or ID (e.g. `1-72837`); the app builds the official embed URL and a link
@@ -164,12 +166,15 @@ collection:
     of an iframe, and embeds run with a restrictive sandbox. The panel is
     intentionally passive — no MET Locationforecast integration is included.
   - **Hourly weather in grid** — when enabled, day/week views show a compact
-    weather icon and temperature beside each hour that has forecast data
-    (single-day view also shows the condition label). The same toggle applies
-    subtle color-mix tints per weather condition (clear, partly cloudy, cloud,
-    fog, rain, snow, thunder) layered over the existing event-heatmap cells in
-    Month view and the weather-strip/day-header cells in day/week/3-day views.
-    Uses the native forecast only.
+    weather block beside each hour that has forecast data: icon, temperature,
+    and precipitation/wind speed when the source provides them (single-day
+    view also shows the condition label and units). Events are indented past
+    this block so the forecast stays readable, and the separate four-sample
+    weather strip is hidden while the hourly grid is on. The same toggle
+    applies subtle color-mix tints per weather condition (clear, partly
+    cloudy, cloud, fog, rain, snow, thunder) layered over the existing
+    event-heatmap cells in Month view and the day-header cells in
+    day/week/3-day views. Uses the native forecast only.
   - **Click for details** — clicking a month-cell weather label, a
     weather-strip chip, or an hourly icon in a day/week column opens a
     `WeatherDetailPopover` with that day's hourly breakdown plus the configured

@@ -40,6 +40,7 @@ import {
   cacheSourceMatches,
   fetchCustomWeatherJson,
   fetchWeather,
+  HOURLY_DETAIL_VERSION,
   isStaticWeatherUrl,
   parseYrPlaceId,
   readWeatherCache,
@@ -809,6 +810,7 @@ export function CalendarView({
         sourceUrl,
         daily: result.daily,
         hourly: result.hourly,
+        hourlyDetailsVersion: HOURLY_DETAIL_VERSION,
       })
     } catch (e) {
       setWeatherError(e instanceof Error ? e.message : String(e))
@@ -841,6 +843,7 @@ export function CalendarView({
       cache.location.longitude !== weatherLocation.longitude ||
       cache.units !== weatherUnits ||
       (cache.pastDays ?? 0) !== weatherPastDays ||
+      (cache.hourlyDetailsVersion ?? 1) !== HOURLY_DETAIL_VERSION ||
       (weatherRefreshMin > 0 &&
         Date.now() - cache.fetchedAt >= weatherRefreshMin * 60_000)
     if (stale) void refreshWeather()
