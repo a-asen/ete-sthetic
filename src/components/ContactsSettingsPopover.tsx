@@ -166,7 +166,7 @@ function ZoomRow({
           onClick={() => onZoom('reset')}
           aria-label={`Reset ${label}`}
           title="Reset"
-          className="h-6 min-w-[2.75rem] border-x border-border px-1 text-[11px] tabular-nums transition-colors hover:bg-surface-2 hover:text-text"
+          className="h-6 min-w-[2.75rem] border-x border-border px-1 text-xs tabular-nums transition-colors hover:bg-surface-2 hover:text-text"
         >
           {pct}%
         </button>
@@ -409,18 +409,18 @@ export function ContactsSettingsPopover({
       ref={ref}
       role="dialog"
       aria-label="Contacts settings"
-      className="absolute right-0 top-9 z-30 w-72 rounded-md border border-border bg-surface py-1 shadow-xl"
+      className="absolute right-0 top-9 z-30 w-96 max-w-[calc(100vw-1.5rem)] rounded-md border border-border bg-surface py-1 shadow-xl"
     >
       {pane === 'root' ? (
         <>
           <div className="flex items-center justify-between px-3 pb-1 pt-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-text-faint">
+            <p className="text-xs font-semibold uppercase tracking-wider text-text-faint">
               Settings
             </p>
             <button
               type="button"
               onClick={() => setWindowOpen(true)}
-              className="rounded-md px-1.5 py-0.5 text-[11px] text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
+              className="rounded-md px-1.5 py-0.5 text-xs text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
             >
               More settings…
             </button>

@@ -163,7 +163,7 @@ function ZoomRow({
           onClick={() => onZoom('reset')}
           aria-label={`Reset ${label}`}
           title="Reset"
-          className="h-6 min-w-[2.75rem] border-x border-border px-1 text-[11px] tabular-nums transition-colors hover:bg-surface-2 hover:text-text"
+          className="h-6 min-w-[2.75rem] border-x border-border px-1 text-xs tabular-nums transition-colors hover:bg-surface-2 hover:text-text"
         >
           {pct}%
         </button>
@@ -372,7 +372,7 @@ export function SettingsPopover({
         />
       </Row>
       <Row label="Theme">
-        <span className="flex items-center rounded-md border border-border text-[11px] text-text-muted">
+        <span className="flex items-center rounded-md border border-border text-xs text-text-muted">
           {(['system', 'light', 'dark'] as const).map((p, i) => (
             <button
               key={p}
@@ -496,7 +496,7 @@ export function SettingsPopover({
           type="button"
           disabled={!hexValid}
           onClick={() => onSetAccent(hex.toLowerCase())}
-          className="shrink-0 rounded-md bg-accent px-2 py-1 text-[11px] font-medium text-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+          className="shrink-0 rounded-md bg-accent px-2 py-1 text-xs font-medium text-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Set
         </button>
@@ -517,7 +517,7 @@ export function SettingsPopover({
   const navRows = (
     <>
       <Row label="After creating a task">
-        <span className="flex items-center rounded-md border border-border text-[11px] text-text-muted">
+        <span className="flex items-center rounded-md border border-border text-xs text-text-muted">
           {(
             [
               ['stay', 'Stay'],
@@ -551,7 +551,7 @@ export function SettingsPopover({
         </span>
       </Row>
       <Row label="Open in detail panel">
-        <span className="flex items-center rounded-md border border-border text-[11px] text-text-muted">
+        <span className="flex items-center rounded-md border border-border text-xs text-text-muted">
           {(
             [
               ['stay', 'Stay'],
@@ -594,7 +594,7 @@ export function SettingsPopover({
           label="Shift+Enter follows new task"
         />
       </Row>
-      <p className="px-3 pb-2 pt-0 text-[11px] text-text-faint">
+      <p className="px-3 pb-2 pt-0 text-xs text-text-faint">
         When on, <kbd>Shift</kbd>+<kbd>Enter</kbd> overrides the segmented
         prefs and jumps to the new task. When off,{' '}
         <kbd>Shift</kbd>+<kbd>Enter</kbd> behaves like plain{' '}
@@ -610,11 +610,11 @@ export function SettingsPopover({
           label="Keep typing after commit"
         />
       </Row>
-      <p className="px-3 pb-2 pt-0 text-[11px] text-text-faint">
+      <p className="px-3 pb-2 pt-0 text-xs text-text-faint">
         After a stay-put commit, return focus to the quick-add / inline input
         so you can keep adding tasks without reaching for the mouse.
       </p>
-      <div className="px-3 py-2 text-[11px] text-text-faint">
+      <div className="px-3 py-2 text-xs text-text-faint">
         <p className="mb-1 font-medium text-text-muted">
           How task navigation works
         </p>
@@ -678,7 +678,7 @@ export function SettingsPopover({
           >
             −
           </button>
-          <span className="h-6 min-w-[2.5rem] border-x border-border px-1 text-center text-[11px] leading-6 tabular-nums">
+          <span className="h-6 min-w-[2.5rem] border-x border-border px-1 text-center text-xs leading-6 tabular-nums">
             {scrollHeadroom}
           </span>
           <button
@@ -692,7 +692,7 @@ export function SettingsPopover({
           </button>
         </span>
       </Row>
-      <p className="px-3 pb-2 pt-0 text-[11px] text-text-faint">
+      <p className="px-3 pb-2 pt-0 text-xs text-text-faint">
         Rows of context kept above/below the selected task when the
         view auto-scrolls (priority change, arrow navigation, drag).
       </p>
@@ -707,7 +707,7 @@ export function SettingsPopover({
           >
             −
           </button>
-          <span className="h-6 min-w-[2.5rem] border-x border-border px-1 text-center text-[11px] leading-6 tabular-nums">
+          <span className="h-6 min-w-[2.5rem] border-x border-border px-1 text-center text-xs leading-6 tabular-nums">
             {reorderStep}
           </span>
           <button
@@ -721,7 +721,7 @@ export function SettingsPopover({
           </button>
         </span>
       </Row>
-      <p className="px-3 pb-2 pt-0 text-[11px] text-text-faint">
+      <p className="px-3 pb-2 pt-0 text-xs text-text-faint">
         How many rows <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> shifts the
         selected task within its group (manual sort only).
       </p>
@@ -810,18 +810,18 @@ export function SettingsPopover({
       ref={ref}
       role="dialog"
       aria-label="Settings"
-      className="absolute right-0 top-9 z-30 w-72 rounded-md border border-border bg-surface py-1 shadow-xl"
+      className="absolute right-0 top-9 z-30 w-96 max-w-[calc(100vw-1.5rem)] rounded-md border border-border bg-surface py-1 shadow-xl"
     >
       {pane === 'root' ? (
         <>
           <div className="flex items-center justify-between px-3 pb-1 pt-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-text-faint">
+            <p className="text-xs font-semibold uppercase tracking-wider text-text-faint">
               Settings
             </p>
             <button
               type="button"
               onClick={() => setWindowOpen(true)}
-              className="rounded-md px-1.5 py-0.5 text-[11px] text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
+              className="rounded-md px-1.5 py-0.5 text-xs text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
             >
               More settings…
             </button>
@@ -896,7 +896,7 @@ export function SettingsPopover({
                   onShowKeybindings()
                   onClose()
                 }}
-                className="block w-full px-3 py-2 text-left text-[11px] text-text-faint transition-colors hover:bg-surface-2 hover:text-text"
+                className="block w-full px-3 py-2 text-left text-xs text-text-faint transition-colors hover:bg-surface-2 hover:text-text"
               >
                 Cheat-sheet (all shortcuts, including non-rebindable
                 ones)…

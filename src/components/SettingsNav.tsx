@@ -17,10 +17,10 @@ export function NavRow({
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-medium text-text transition-colors hover:bg-surface-2"
+      className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm font-medium text-text transition-colors hover:bg-surface-2"
     >
       <span>{label}</span>
-      <span aria-hidden className="text-[10px] text-text-faint">
+      <span aria-hidden className="text-xs text-text-faint">
         ▸
       </span>
     </button>
@@ -38,17 +38,17 @@ export function PaneHeader({
   onBack: () => void
 }) {
   return (
-    <div className="flex items-center justify-between gap-2 border-b border-border px-2 pb-1.5 pt-1">
+    <div className="flex items-center justify-between gap-2 border-b border-border px-3 pb-1.5 pt-1">
       <button
         type="button"
         onClick={onBack}
-        className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
+        className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
         aria-label="Back to settings"
       >
         <span aria-hidden>◂</span>
         <span>Settings</span>
       </button>
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-text-faint">
+      <p className="text-xs font-semibold uppercase tracking-wider text-text-faint">
         {title}
       </p>
     </div>

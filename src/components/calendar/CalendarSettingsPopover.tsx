@@ -248,7 +248,7 @@ export function CalendarSettingsPopover({
   const bdayCategoriesRows =
     showBirthdays && bdayCategories.length > 0 ? (
       <>
-        <p className="px-3 pb-1 pt-0.5 text-[11px] text-text-faint">
+        <p className="px-3 pb-1 pt-0.5 text-xs text-text-faint">
           Uncheck a category to hide those birthdays. Multi-tag
           contacts show as long as at least one tag is on.
         </p>
@@ -338,7 +338,7 @@ export function CalendarSettingsPopover({
           onInc={() => onHourPx(6)}
         />
       </Row>
-      <p className="px-3 pb-2 pt-0.5 text-[11px] text-text-faint">
+      <p className="px-3 pb-2 pt-0.5 text-xs text-text-faint">
         Day/week height elongates the time grid only. Sidebar and
         calendar zooms scale the rest independently.
       </p>
@@ -396,7 +396,7 @@ export function CalendarSettingsPopover({
           onChange={onSetWeekendWindow}
         />
       )}
-      <p className="px-3 pb-2 pt-0.5 text-[11px] text-text-faint">
+      <p className="px-3 pb-2 pt-0.5 text-xs text-text-faint">
         Set an end past 24:00 (shown “+1d”) to extend the grid into the next
         day. The morning before the start hour is hidden.
       </p>
@@ -495,12 +495,12 @@ export function CalendarSettingsPopover({
       ref={ref}
       role="dialog"
       aria-label="Calendar settings popover"
-      className="absolute right-0 top-9 z-30 max-h-[calc(100vh-4rem)] w-72 overflow-y-auto rounded-lg border border-border bg-surface py-1 shadow-xl"
+      className="absolute right-0 top-9 z-30 max-h-[calc(100vh-4rem)] w-96 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-lg border border-border bg-surface py-1 shadow-xl"
     >
       {pane === 'root' ? (
         <>
           <div className="flex items-center justify-between px-3 pb-1 pt-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-text-faint">
+            <p className="text-xs font-semibold uppercase tracking-wider text-text-faint">
               Settings
             </p>
             <button
@@ -726,18 +726,18 @@ export function WeatherSection({
 
   return (
     <div className="space-y-2 px-3 py-2">
-      <p className="text-[11px] text-text-faint">
+      <p className="text-xs text-text-faint">
         Choose a native data source and optionally add an external panel.
       </p>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-text-muted">Data source</span>
+        <span className="text-sm text-text-muted">Data source</span>
         <select
           value={provider}
           onChange={(e) =>
             onSetProvider?.(e.target.value as WeatherProvider)
           }
           aria-label="Weather data source"
-          className="rounded-md border border-border bg-surface-2 px-1.5 py-1 text-xs text-text outline-none focus:border-border-strong"
+          className="rounded-md border border-border bg-surface-2 px-1.5 py-1 text-sm text-text outline-none focus:border-border-strong"
         >
           {WEATHER_PROVIDER_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>
@@ -747,13 +747,13 @@ export function WeatherSection({
         </select>
       </div>
       {provider === 'open-meteo' && (
-        <p className="text-[11px] text-text-faint">
+        <p className="text-xs text-text-faint">
           Open-Meteo (free, no key). Search for a city or enter
           coordinates manually.
         </p>
       )}
       {provider === 'custom-json' && (
-        <p className="text-[11px] text-text-faint">
+        <p className="text-xs text-text-faint">
           Custom JSON endpoint. Use placeholders{' '}
           <code className="text-text-muted">{'{lat} {lon} {units}'}</code> in
           the URL. This source needs a native latitude/longitude below so the
@@ -776,19 +776,19 @@ export function WeatherSection({
               }
             }}
             onBlur={commitCustomUrl}
-            className={`w-full rounded-md border bg-surface-2 px-1.5 py-1 text-xs text-text outline-none focus:border-border-strong ${
+            className={`w-full rounded-md border bg-surface-2 px-1.5 py-1 text-sm text-text outline-none focus:border-border-strong ${
               customUrlDraft && !customUrlValid
                 ? 'border-danger/60'
                 : 'border-border'
             }`}
           />
           {customUrlDraft && !customUrlValid && (
-            <p className="text-[11px] text-danger" role="alert">
+            <p className="text-xs text-danger" role="alert">
               URL must start with http:// or https://.
             </p>
           )}
           {customUrlChanged && customUrlValid && (
-            <p className="text-[11px] text-text-faint">
+            <p className="text-xs text-text-faint">
               Press Enter or leave the field to apply.
             </p>
           )}
@@ -926,14 +926,14 @@ export function WeatherSection({
       </div>
       <div className="border-t border-border pt-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs text-text-muted">External panel</span>
+          <span className="text-sm text-text-muted">External panel</span>
           <select
             value={externalPanel}
             onChange={(e) =>
               onSetExternalPanel?.(e.target.value as WeatherExternalPanel)
             }
             aria-label="External weather panel"
-            className="rounded-md border border-border bg-surface-2 px-1.5 py-1 text-xs text-text outline-none focus:border-border-strong"
+            className="rounded-md border border-border bg-surface-2 px-1.5 py-1 text-sm text-text outline-none focus:border-border-strong"
           >
             {WEATHER_EXTERNAL_PANEL_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
@@ -957,19 +957,19 @@ export function WeatherSection({
                 }
               }}
               onBlur={commitYrPlace}
-              className={`w-full rounded-md border bg-surface-2 px-1.5 py-1 text-xs text-text outline-none focus:border-border-strong ${
+              className={`w-full rounded-md border bg-surface-2 px-1.5 py-1 text-sm text-text outline-none focus:border-border-strong ${
                 yrPlaceDraft && !yrPlaceValid
                   ? 'border-danger/60'
                   : 'border-border'
               }`}
             />
             {yrPlaceDraft && !yrPlaceValid && (
-              <p className="text-[11px] text-danger" role="alert">
+              <p className="text-xs text-danger" role="alert">
                 Paste a Yr URL or enter a place ID like 1-72837.
               </p>
             )}
             {yrId && (
-              <p className="text-[11px] text-text-faint">
+              <p className="text-xs text-text-faint">
                 Embed{' '}
                 <button
                   type="button"
@@ -989,7 +989,7 @@ export function WeatherSection({
               </p>
             )}
             {yrPlaceChanged && yrPlaceValid && (
-              <p className="text-[11px] text-text-faint">
+              <p className="text-xs text-text-faint">
                 Press Enter or leave the field to apply.
               </p>
             )}
@@ -1010,21 +1010,21 @@ export function WeatherSection({
                 }
               }}
               onBlur={commitCustomEmbedUrl}
-              className={`w-full rounded-md border bg-surface-2 px-1.5 py-1 text-xs text-text outline-none focus:border-border-strong ${
+              className={`w-full rounded-md border bg-surface-2 px-1.5 py-1 text-sm text-text outline-none focus:border-border-strong ${
                 customEmbedUrlDraft && !customEmbedUrlValid
                   ? 'border-danger/60'
                   : 'border-border'
               }`}
             />
             {customEmbedUrlDraft && !customEmbedUrlValid && (
-              <p className="text-[11px] text-danger" role="alert">
+              <p className="text-xs text-danger" role="alert">
                 {location
                   ? 'Enter a valid http:// or https:// URL.'
                   : 'Set a native location to use {placeholders}, or enter a complete http:// or https:// URL.'}
               </p>
             )}
             {customEmbedUrlChanged && customEmbedUrlValid && (
-              <p className="text-[11px] text-text-faint">
+              <p className="text-xs text-text-faint">
                 Press Enter or leave the field to apply.
               </p>
             )}
@@ -1033,26 +1033,26 @@ export function WeatherSection({
       </div>
       <div className="space-y-1 pt-1">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs text-text-muted">Hourly weather in grid</span>
+          <span className="text-sm text-text-muted">Hourly weather in grid</span>
           <Toggle
             on={background}
             onClick={() => onSetBackground?.(!background)}
             label="Show hourly weather in the calendar grid"
           />
         </div>
-        <p className="text-[11px] text-text-faint">
+        <p className="text-xs text-text-faint">
           Shows an icon and temperature beside each hour in day and week views,
           and applies subtle condition tints to the grid cells. Uses the native
           forecast.
         </p>
       </div>
       {onRefresh && error && (
-        <p className="text-[11px] text-danger" role="alert">
+        <p className="text-xs text-danger" role="alert">
           {error}
         </p>
       )}
       {onRefresh && fetchedAt && !error && (
-        <p className="text-[11px] text-text-faint">
+        <p className="text-xs text-text-faint">
           Last fetched{' '}
           {new Date(fetchedAt).toLocaleString([], {
             hour: '2-digit',
@@ -1146,7 +1146,7 @@ export function TimezoneSection() {
 
   return (
     <>
-      <p className="px-3 pb-1 pt-0.5 text-[11px] text-text-faint">
+      <p className="px-3 pb-1 pt-0.5 text-xs text-text-faint">
         The calendar grid, day buckets and labels render in this zone.
         Useful while travelling: leave it on the home zone to keep the
         calendar on home time. Events keep their own zones — a flight
@@ -1174,7 +1174,7 @@ export function TimezoneSection() {
           label="Follow system zone"
         />
       </Row>
-      <p className="px-3 pb-2 pt-0.5 text-[11px] text-text-faint">
+      <p className="px-3 pb-2 pt-0.5 text-xs text-text-faint">
         {tzOverride
           ? knownZone(tzOverride)
             ? `Rendering in ${tzOverride}.`
@@ -1333,7 +1333,7 @@ function CitySearch({ onPick }: { onPick: (r: GeocodeResult) => void }) {
         </button>
       </div>
       {err && (
-        <p className="text-[11px] text-danger" role="alert">
+        <p className="text-xs text-danger" role="alert">
           {err}
         </p>
       )}
@@ -1368,7 +1368,7 @@ function CitySearch({ onPick }: { onPick: (r: GeocodeResult) => void }) {
         </ul>
       )}
       {didSearch && !searching && results.length === 0 && !err && (
-        <p className="text-[11px] text-text-faint">No matches.</p>
+        <p className="text-xs text-text-faint">No matches.</p>
       )}
     </div>
   )
