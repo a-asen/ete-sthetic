@@ -59,6 +59,7 @@ import { SettingsWindow } from './SettingsWindow'
 import { SettingsSection } from './SettingsSection'
 import { ModuleToggles } from './ModuleToggles'
 import { KeybindingsModal } from './KeybindingsModal'
+import { CollectionsSettings } from './settings/CollectionsSettings'
 import { TasksSettings } from './settings/TasksSettings'
 import { CalendarSettings } from './settings/CalendarSettings'
 import { ContactsSettings } from './settings/ContactsSettings'
@@ -80,6 +81,7 @@ const SECTIONS = [
   { id: 'shared.sync', label: 'Sync' },
   { id: 'shared.modules', label: 'Modules' },
   { id: 'shared.launch', label: 'Launch' },
+  { id: 'shared.collections', label: 'Collections' },
   { id: 'tasks.display', label: 'Display' },
   { id: 'tasks.lists', label: 'Lists' },
   { id: 'tasks.navigation', label: 'Navigation' },
@@ -482,6 +484,8 @@ export function GlobalSettings({
           </select>
         </Row>
       </SettingsSection>
+
+      <CollectionsSettings />
 
       <TasksSettings onShowKeybindings={() => setShowKeybindings(true)} />
 

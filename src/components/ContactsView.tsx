@@ -38,6 +38,7 @@ import {
 import { onCollectionChanged } from '../services/windowSync'
 import { useInactiveOpacities } from '../hooks/useInactiveOpacities'
 import { useContactsPreferences } from '../hooks/useContactsPreferences'
+import { useCollectionPreferences } from '../hooks/useCollectionPreferences'
 import {
   CONTACTS_ACTIVE_SYNC_OPTIONS,
   CONTACTS_BG_SYNC_OPTIONS,
@@ -241,6 +242,13 @@ export function ContactsView({
     showGroups,
     toggleShowGroups,
   } = useContactsPreferences()
+  // Shared collection-folder preferences so the address-book sidebar updates
+  // live when the delimiter or empty-leaf mode changes in Settings.
+  const { delimiter, emptyLeafMode } = useCollectionPreferences()
+  const collectionPrefs = useMemo(
+    () => ({ delimiter, emptyLeafMode }),
+    [delimiter, emptyLeafMode],
+  )
   // Seeded synchronously from the process-lifetime cache so a module
   // switch and back is instant (no flash, no spinner).
   const [addressBooks, setAddressBooks] = useState<CollectionInfo[] | null>(
@@ -800,24 +808,24 @@ export function ContactsView({
   // CRUD. Folders are only rendered in the visible and (when expanded) hidden
   // book lists.
   const visibleBookRows = useMemo(
-    () => buildFolderRows(visibleBooks, collapsedFolders),
-    [visibleBooks, collapsedFolders],
+    () => buildFolderRows(visibleBooks, collapsedFolders, false, collectionPrefs),
+    [visibleBooks, collapsedFolders, collectionPrefs],
   )
   const hiddenBookRows = useMemo(
-    () => buildFolderRows(hiddenBooksList, collapsedFolders),
-    [hiddenBooksList, collapsedFolders],
+    () => buildFolderRows(hiddenBooksList, collapsedFolders, false, collectionPrefs),
+    [hiddenBooksList, collapsedFolders, collectionPrefs],
   )
   // Real visible books that are not inside a collapsed folder — these are the
   // only rows keyboard navigation may select.
   const navigableBookUids = useMemo(() => {
-    const rows = buildFolderRows(visibleBooks, collapsedFolders)
+    const rows = buildFolderRows(visibleBooks, collapsedFolders, false, collectionPrefs)
     return rows
       .filter(
         (r): r is { type: 'collection'; collection: CollectionInfo } =>
           r.type === 'collection',
       )
       .map((r) => r.collection.uid)
-  }, [visibleBooks, collapsedFolders])
+  }, [visibleBooks, collapsedFolders, collectionPrefs])
   const bookNameByUid = useMemo(
     () => new Map((addressBooks ?? []).map((b) => [b.uid, b.name])),
     [addressBooks],
@@ -1820,7 +1828,7 @@ export function ContactsView({
                 }`}
               >
                 <span className="min-w-0 flex-1 truncate">
-                  {collectionLeafName(b.name)}
+                  {collectionLeafName(b.name, collectionPrefs)}
                 </span>
                 {syncing.has(b.uid) && (
                   <span className="text-[10px] text-text-faint">↻</span>
@@ -2011,7 +2019,7 @@ export function ContactsView({
                     }`}
                   >
                     <span className="min-w-0 flex-1 truncate">
-                      {collectionLeafName(b.name)}
+                      {collectionLeafName(b.name, collectionPrefs)}
                     </span>
                     <button
                       type="button"

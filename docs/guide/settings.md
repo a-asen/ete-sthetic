@@ -48,6 +48,9 @@ The global settings window (`GlobalSettings`) now contains every module's
 preferences in one place, organised in collapsible sections:
 
 - **General** — shared sections: Appearance, Sync, Modules, Launch, Account.
+- **Collections** — shared sidebar-folder behaviour: the delimiter that splits
+  `Folder::Leaf` names and whether a trailing delimiter (e.g. `Work::`) becomes
+  the **Main** child of the folder or stays as a standalone list.
 - **Tasks** — display, lists, navigation, zoom, sync, task row, focus,
   keyboard shortcuts, window, and task blueprints.
 - **Calendar** — display, birthday categories, timezone, weather (native

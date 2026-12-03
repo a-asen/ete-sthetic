@@ -36,7 +36,7 @@ See [Sync model](/guide/sync) for how these layers interact.
 | Service | Responsibility |
 | ------- | -------------- |
 | **`tree.ts`** {#tree} | Builds the task tree from `PARENT`/`CHILD` reltypes; flags duplicate UIDs. |
-| **`collectionFolders.ts`** | Pure-UI virtual folders from `::` in `CollectionInfo.name`; shared by Tasks, Calendar, and Contacts sidebars. |
+| **`collectionFolders.ts`** | Pure-UI virtual folders from a configurable delimiter in `CollectionInfo.name`; shared by Tasks, Calendar, and Contacts sidebars. Controlled by `services/collectionPreferences.ts` (delimiter + empty-leaf/Main mode). |
 | **`rrule.ts`** | Task recurrence — the regenerate-on-complete roll-forward. |
 | **`recurrence.ts`** / **`recurrence-edit.ts`** | Event `RRULE` expansion and scope-aware (this / this-and-future / all) edits. |
 | **`alarms.ts`** | `VALARM` → desktop notifications. |
@@ -62,6 +62,7 @@ See [Sync model](/guide/sync) for how these layers interact.
 | **`hints.ts`** | Contextual hint/tip state. |
 | **`iconScale.ts`** | Global icon scale (75–150%, 5% steps). Applies `--app-icon-scale` to `<html>` and broadcasts a change event so multiple settings windows stay in sync. |
 | **`interfaceScale.ts`** | Global interface scale (75–150%, 5% steps). Applies `--app-interface-scale` to `<html>` and broadcasts a change event. The tasks sidebar multiplies this by its per-pane zoom so lists and the top-left nav group scale together. |
+| **`collectionPreferences.ts`** | Shared delimiter and empty-leaf mode for virtual collection folders. Persists to `localStorage` and broadcasts a change event so all three modules update live. |
 
 ::: tip Keeping this accurate
 This project ships a [graphify](https://github.com/) knowledge graph under

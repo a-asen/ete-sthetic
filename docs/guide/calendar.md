@@ -18,12 +18,15 @@ toggle visibility per calendar.
 
 ### Virtual folders
 
-Like task lists, calendars whose names contain `::` are grouped into virtual
-folders in the sidebar (e.g. `Work::Meetings` appears under **Work**). The
-folder is pure UI: visibility toggles, locks, default-calendar selection,
-renames, deletes, and imports all operate on the real calendar UID and raw
-full name. While the filter box has a value, folders are forced expanded so
-matches remain visible. Subscriptions stay flat and are never grouped.
+Like task lists, calendars whose names contain the configured delimiter
+(default `::`) are grouped into virtual folders in the sidebar (e.g.
+`Work::Meetings` appears under **Work**). The folder is pure UI: visibility
+toggles, locks, default-calendar selection, renames, deletes, and imports all
+operate on the real calendar UID and raw full name. By default a trailing
+delimiter (`Work::`) is shown as the **Main** child inside the **Work** folder;
+Settings → Collections has a toggle that keeps it as a standalone list instead.
+While the filter box has a value, folders are forced expanded so matches remain
+visible. Subscriptions stay flat and are never grouped.
 
 ## Creating & editing events
 

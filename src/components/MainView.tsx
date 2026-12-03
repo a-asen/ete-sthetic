@@ -52,6 +52,7 @@ import {
 import { onCollectionChanged } from '../services/windowSync'
 import { useInactiveOpacities } from '../hooks/useInactiveOpacities'
 import { useTaskPreferences } from '../hooks/useTaskPreferences'
+import { useCollectionPreferences } from '../hooks/useCollectionPreferences'
 import {
   type SidebarSort,
   type SidebarSortSpec,
@@ -364,6 +365,11 @@ export function MainView({
   const m0 = getTaskMemory()
   const inactiveOpacities = useInactiveOpacities()
   const taskPrefs = useTaskPreferences()
+  const { delimiter, emptyLeafMode } = useCollectionPreferences()
+  const collectionPrefs = useMemo(
+    () => ({ delimiter, emptyLeafMode }),
+    [delimiter, emptyLeafMode],
+  )
   const [collections, setCollections] = useState<CollectionInfo[] | null>(
     () => m0.collections,
   )
@@ -1829,23 +1835,23 @@ export function MainView({
   const sidebarRows = useMemo(
     () =>
       sidebarFull
-        ? buildFolderRows(displayCollections, collapsedFolders)
+        ? buildFolderRows(displayCollections, collapsedFolders, false, collectionPrefs)
         : (displayCollections ?? []).map((collection) => ({
             type: 'collection' as const,
             collection,
             isChild: false as const,
           })),
-    [displayCollections, collapsedFolders, sidebarFull],
+    [displayCollections, collapsedFolders, sidebarFull, collectionPrefs],
   )
   // Real (non-placeholder) collections that are currently visible and
   // navigable. Folders and children inside collapsed folders are skipped.
   const navigableCollections = useMemo(() => {
     if (!sidebarFull) return sortedCollections ?? []
-    const rows = buildFolderRows(sortedCollections, collapsedFolders)
+    const rows = buildFolderRows(sortedCollections, collapsedFolders, false, collectionPrefs)
     return rows
       .filter((r): r is Extract<FolderRow, { type: 'collection' }> => r.type === 'collection')
       .map((r) => r.collection)
-  }, [sortedCollections, collapsedFolders, sidebarFull])
+  }, [sortedCollections, collapsedFolders, sidebarFull, collectionPrefs])
 
   const recentlyCompletedKeys = useMemo(
     () => new Set(recentlyCompleted.keys()),
@@ -3076,7 +3082,7 @@ export function MainView({
           listTypeaheadRef.current = { buf, time: now }
           const matches = lists.filter((c) => {
             const raw = (c.name || '').toLowerCase()
-            const leaf = collectionLeafName(c.name).toLowerCase()
+            const leaf = collectionLeafName(c.name, collectionPrefs).toLowerCase()
             return raw.startsWith(buf) || leaf.startsWith(buf)
           })
           if (matches.length > 0) {
@@ -3216,6 +3222,7 @@ export function MainView({
     focusTasks,
     syncAll,
     fetchCollection,
+    collectionPrefs,
   ])
 
   // The hardened move itself (used by the picker and by drag-to-list).
@@ -4628,7 +4635,7 @@ export function MainView({
                             deleted ? 'line-through' : ''
                           }`}
                         >
-                          {collectionLeafName(c.name)}
+                          {collectionLeafName(c.name, collectionPrefs)}
                         </span>
                       )}
                       {listSyncing ? (
