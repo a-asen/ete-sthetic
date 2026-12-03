@@ -47,6 +47,7 @@ import {
   writeWeatherCache,
   type DailyForecast,
   type HourlyForecast,
+  type WeatherExternalPanel,
   type WeatherLocation,
 } from '../services/weather'
 import {
@@ -925,11 +926,13 @@ export function CalendarView({
   const [weatherDetail, setWeatherDetail] = useState<{
     day: Date
     anchor: { x: number; y: number }
+    tab?: WeatherExternalPanel
   } | null>(null)
+  const [weatherMenu, setWeatherMenu] = useState<ContextMenuState | null>(null)
 
   const openWeatherDetail = useCallback(
-    (day: Date, anchor: { x: number; y: number }) => {
-      setWeatherDetail({ day, anchor })
+    (day: Date, anchor: { x: number; y: number }, tab?: WeatherExternalPanel) => {
+      setWeatherDetail({ day, anchor, tab })
     },
     [],
   )
@@ -951,6 +954,45 @@ export function CalendarView({
       openWeatherDetail(day, coords)
     },
     [openWeatherDetail],
+  )
+
+  // Right-click on an hourly weather block. Offer the native hourly grid
+  // and whichever external panel is configured, without making the plain
+  // click open a popover (that now toggles the inline expanded strip).
+  const onWeatherContextMenu = useCallback(
+    (day: Date, _hour: number, coords: { x: number; y: number }) => {
+      const items: ContextMenuState['items'] = []
+      if (weatherLocation) {
+        items.push({
+          label: 'Hourly grid',
+          onSelect: () => openWeatherDetail(day, coords, 'none'),
+        })
+      }
+      const externalReady =
+        weatherExternalPanel === 'yr'
+          ? parseYrPlaceId(weatherYrPlace) !== null
+          : weatherExternalPanel === 'custom'
+            ? !!weatherLocation || isStaticWeatherUrl(weatherCustomEmbedUrl)
+            : false
+      if (externalReady) {
+        items.push({
+          label:
+            weatherExternalPanel === 'yr'
+              ? 'Yr.no forecast'
+              : 'Custom weather panel',
+          onSelect: () => openWeatherDetail(day, coords, weatherExternalPanel),
+        })
+      }
+      if (items.length === 0) return
+      setWeatherMenu({ x: coords.x, y: coords.y, items })
+    },
+    [
+      weatherLocation,
+      weatherExternalPanel,
+      weatherYrPlace,
+      weatherCustomEmbedUrl,
+      openWeatherDetail,
+    ],
   )
 
   // Whether the toolbar weather button should appear. Show it whenever a
@@ -3327,6 +3369,7 @@ export function CalendarView({
             weatherUnits={weatherUnits}
             weatherBackground={weatherBackground}
             onOpenWeather={onOpenWeatherAtTime}
+            onWeatherContextMenu={onWeatherContextMenu}
           />
         )}
       </div>
@@ -3501,6 +3544,13 @@ export function CalendarView({
         />
       )}
 
+      {weatherMenu && (
+        <ContextMenu
+          menu={weatherMenu}
+          onClose={() => setWeatherMenu(null)}
+        />
+      )}
+
       {dupPick && (
         <DuplicatePickerPopover
           calendars={writableCalendars}
@@ -3536,9 +3586,9 @@ export function CalendarView({
 
       {weatherDetail && (
         <WeatherDetailPopover
-          // Remount per day so the active tab starts from the correct
-          // default (hourly when native data exists, external otherwise).
-          key={dayKey(weatherDetail.day)}
+          // Remount per day/tab so the active tab starts from the
+          // requested default (hourly grid vs external panel).
+          key={`${dayKey(weatherDetail.day)}-${weatherDetail.tab ?? 'default'}`}
           day={weatherDetail.day}
           daily={weatherByDay.get(dayKey(weatherDetail.day)) ?? null}
           hourly={weatherHourly}
@@ -3548,6 +3598,7 @@ export function CalendarView({
           yrPlace={weatherYrPlace}
           customEmbedUrl={weatherCustomEmbedUrl}
           anchor={weatherDetail.anchor}
+          initialTab={weatherDetail.tab}
           onClose={() => setWeatherDetail(null)}
         />
       )}

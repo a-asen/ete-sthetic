@@ -168,22 +168,25 @@ collection:
   - **Hourly weather in grid** — when enabled, day/week views show a compact
     weather block beside each hour that has forecast data: icon, temperature,
     and precipitation/wind speed when the source provides them (single-day
-    view also shows the condition label and units). Events are indented past
-    this block so the forecast stays readable, and the separate four-sample
-    weather strip is hidden while the hourly grid is on. The same toggle
-    applies subtle color-mix tints per weather condition (clear, partly
-    cloudy, cloud, fog, rain, snow, thunder) layered over the existing
-    event-heatmap cells in Month view and the day-header cells in
-    day/week/3-day views. Uses the native forecast only.
-  - **Click for details** — clicking a month-cell weather label, a
-    weather-strip chip, or an hourly icon in a day/week column opens a
-    `WeatherDetailPopover` with that day's hourly breakdown plus the configured
-    external panel. A compact **Weather** toolbar
-    button (visible whenever a native location or valid external panel is
-    configured) opens the same popover for the selected day. The
-    popover tracks live theme changes so the Yr iframe stays in the correct
-    light/dark mode while open. When both native data and an external panel
-    are configured, the popover shows two tabs; if only an external panel is
+    view also shows the condition label and units). Clicking a weather block
+    widens the strip for every day so the condition and units are visible;
+    clicking again collapses it. Events are indented past this block so the
+    forecast stays readable, and the separate four-sample weather strip is
+    hidden while the hourly grid is on. The same toggle applies subtle
+    color-mix tints per weather condition (clear, partly cloudy, cloud, fog,
+    rain, snow, thunder) layered over the existing event-heatmap cells in
+    Month view and the day-header cells in day/week/3-day views. Uses the
+    native forecast only.
+  - **Click for details** — clicking a month-cell weather label or a
+    weather-strip chip opens a `WeatherDetailPopover` with that day's hourly
+    breakdown plus the configured external panel. Right-clicking an hourly
+    weather block in a day/week column opens a small menu with **Hourly grid**
+    and the configured external panel (Yr.no or custom). A compact **Weather**
+    toolbar button (visible whenever a native location or valid external panel
+    is configured) opens the same popover for the selected day. The popover
+    tracks live theme changes so the Yr iframe stays in the correct light/dark
+    mode while open. When both native data and an external panel are
+    configured, the popover shows two tabs; if only an external panel is
     configured, it opens directly on that panel.
 
 ## Related

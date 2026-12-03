@@ -39,6 +39,10 @@ const EVENT_RIGHT_GUTTER_PX = 16
 // view gets more room for the condition label and units.
 const WEATHER_GUTTER_PX = 50
 const WEATHER_GUTTER_SINGLE_PX = 132
+// Clicking any hourly weather block toggles the wide strip for every
+// day, revealing the condition label and units.
+const WEATHER_GUTTER_EXPANDED_PX = 132
+const WEATHER_GUTTER_EXPANDED_SINGLE_PX = 200
 
 function snap(min: number, maxMin: number = 24 * 60): number {
   return Math.max(
@@ -183,6 +187,7 @@ export function TimeGrid({
   showWeekNum,
   weatherBackground,
   onOpenWeather,
+  onWeatherContextMenu,
   hourPx,
   visibleStartH,
   visibleEndH,
@@ -230,6 +235,12 @@ export function TimeGrid({
   showWeekNum: boolean
   weatherBackground?: boolean
   onOpenWeather?: (day: Date, hour: number | null, coords: { x: number; y: number }) => void
+  // Right-click an hourly weather block → menu with the detail views.
+  onWeatherContextMenu?: (
+    day: Date,
+    hour: number,
+    coords: { x: number; y: number },
+  ) => void
   hourPx: number
   // Visible vertical window in hours. When the night-hide feature
   // collapses pre-dawn / late-evening hours, visibleStartH > 0 and/or
@@ -263,14 +274,22 @@ export function TimeGrid({
     [totalH],
   )
   const single = days.length === 1
+  // Click a weather hour to widen every day's weather strip; click again
+  // to collapse. Right-click opens the detail views instead.
+  const [weatherExpanded, setWeatherExpanded] = useState(false)
   // The hourly grid only reshapes the layout when it actually has data
   // to show. With the toggle on but no forecast, keep the normal layout.
   const hourlyWeatherOn = !!weatherBackground && weatherByHour.size > 0
   const weatherGutterPx = hourlyWeatherOn
-    ? single
-      ? WEATHER_GUTTER_SINGLE_PX
-      : WEATHER_GUTTER_PX
+    ? weatherExpanded
+      ? single
+        ? WEATHER_GUTTER_EXPANDED_SINGLE_PX
+        : WEATHER_GUTTER_EXPANDED_PX
+      : single
+        ? WEATHER_GUTTER_SINGLE_PX
+        : WEATHER_GUTTER_PX
     : 0
+  const weatherShowDetail = weatherExpanded || single
 
   // Live "now" for the current-time indicator; ticks each minute. It
   // lives in the display timezone (render space), like everything else
@@ -1275,13 +1294,20 @@ export function TimeGrid({
                         onPointerDown={(e) => e.stopPropagation()}
                         onClick={(e) => {
                           e.stopPropagation()
-                          onOpenWeather?.(forecastDay, forecastHour, {
-                            x: e.clientX,
-                            y: e.clientY,
-                          })
+                          setWeatherExpanded((v) => !v)
                         }}
-                        aria-label={`Weather for ${dayLabel} at ${hourLabel}: ${condition}, ${temp}${unit}${detailBits.length > 0 ? `, ${detailBits.join(', ')}` : ''}. Click for details.`}
-                        title={`${hourLabel} · ${condition} · ${temp}${unit}${detailBits.length > 0 ? ` · ${detailBits.join(' · ')}` : ''} · click for details`}
+                        onContextMenu={(e) => {
+                          e.preventDefault()
+                          e.stopPropagation()
+                          onWeatherContextMenu?.(
+                            forecastDay,
+                            forecastHour,
+                            { x: e.clientX, y: e.clientY },
+                          )
+                        }}
+                        aria-expanded={weatherExpanded}
+                        aria-label={`Weather for ${dayLabel} at ${hourLabel}: ${condition}, ${temp}${unit}${detailBits.length > 0 ? `, ${detailBits.join(', ')}` : ''}. Click to ${weatherExpanded ? 'collapse' : 'expand'} the hourly weather; right-click for detail views.`}
+                        title={`${hourLabel} · ${condition} · ${temp}${unit}${detailBits.length > 0 ? ` · ${detailBits.join(' · ')}` : ''} · click to ${weatherExpanded ? 'collapse' : 'expand'}, right-click for views`}
                         className="absolute left-0.5 flex cursor-pointer flex-col items-start justify-center gap-px overflow-hidden rounded-sm px-0.5 text-[10px] leading-none text-text-muted hover:bg-surface-2/70 hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                         style={{
                           top: `${h * hourPx}px`,
@@ -1293,8 +1319,11 @@ export function TimeGrid({
                           <span aria-hidden className="shrink-0">
                             {weatherIcon(w.code)}
                           </span>
-                          <span className="shrink-0 tabular-nums">{temp}°</span>
-                          {single && (
+                          <span className="shrink-0 tabular-nums">
+                            {temp}
+                            {weatherShowDetail ? unitSuffix(weatherUnits) : '°'}
+                          </span>
+                          {weatherShowDetail && (
                             <span className="truncate text-text-faint">
                               {condition}
                             </span>
@@ -1305,13 +1334,17 @@ export function TimeGrid({
                             {precip !== null && (
                               <span className="shrink-0">
                                 💧{precip}
-                                {single ? precipUnitSuffix(weatherUnits) : ''}
+                                {weatherShowDetail
+                                  ? precipUnitSuffix(weatherUnits)
+                                  : ''}
                               </span>
                             )}
                             {wind !== null && (
                               <span className="shrink-0">
                                 🌬{wind}
-                                {single ? windUnitSuffix(weatherUnits) : ''}
+                                {weatherShowDetail
+                                  ? windUnitSuffix(weatherUnits)
+                                  : ''}
                               </span>
                             )}
                           </span>
