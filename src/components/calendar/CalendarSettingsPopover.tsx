@@ -89,6 +89,8 @@ interface Props {
   onSetWeatherCustomEmbedUrl?: (v: string) => void
   weatherBackground?: boolean
   onSetWeatherBackground?: (v: boolean) => void
+  weatherArchive?: boolean
+  onSetWeatherArchive?: (v: boolean) => void
   weatherSyncing: boolean
   weatherFetchedAt: number | null
   weatherError: string | null
@@ -154,6 +156,8 @@ export function CalendarSettingsPopover({
   onSetWeatherCustomEmbedUrl,
   weatherBackground = false,
   onSetWeatherBackground,
+  weatherArchive = false,
+  onSetWeatherArchive,
   weatherSyncing,
   weatherFetchedAt,
   weatherError,
@@ -302,6 +306,8 @@ export function CalendarSettingsPopover({
       onSetCustomEmbedUrl={onSetWeatherCustomEmbedUrl}
       background={weatherBackground}
       onSetBackground={onSetWeatherBackground}
+      archive={weatherArchive}
+      onSetArchive={onSetWeatherArchive}
       syncing={weatherSyncing}
       fetchedAt={weatherFetchedAt}
       error={weatherError}
@@ -608,6 +614,8 @@ export function WeatherSection({
   onSetCustomEmbedUrl,
   background = false,
   onSetBackground,
+  archive = false,
+  onSetArchive,
   syncing = false,
   fetchedAt = null,
   error = null,
@@ -633,6 +641,8 @@ export function WeatherSection({
   onSetCustomEmbedUrl?: (v: string) => void
   background?: boolean
   onSetBackground?: (v: boolean) => void
+  archive?: boolean
+  onSetArchive?: (v: boolean) => void
   syncing?: boolean
   fetchedAt?: number | null
   error?: string | null
@@ -1044,6 +1054,22 @@ export function WeatherSection({
           Shows an icon and temperature beside each hour in day and week views,
           and applies subtle condition tints to the grid cells. Uses the native
           forecast.
+        </p>
+      </div>
+      <div className="space-y-1 pt-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm text-text-muted">Store weather history</span>
+          <Toggle
+            on={archive}
+            onClick={() => onSetArchive?.(!archive)}
+            label="Store weather history locally"
+          />
+        </div>
+        <p className="text-xs text-text-faint">
+          Keeps fetched daily and hourly weather in a local archive and
+          backfills older visible days from Open-Meteo's historical archive
+          (about a 5-day delay). Off by default; custom JSON sources only store
+          what they return.
         </p>
       </div>
       {onRefresh && error && (

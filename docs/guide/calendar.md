@@ -177,6 +177,13 @@ collection:
     rain, snow, thunder) layered over the existing event-heatmap cells in
     Month view and the day-header cells in day/week/3-day views. Uses the
     native forecast only.
+  - **Stored history** — off by default. Enable **Store weather history** in
+    Settings → Calendar → Weather to merge fetched daily and hourly forecasts
+    into a local IndexedDB archive keyed by location, units, and provider.
+    Scrolling to days outside the live forecast window reads the archive, and
+    Open-Meteo days older than the ~92-day forecast horizon are backfilled from
+    the historical archive API (which lags real time by about five days).
+    Custom JSON sources only accumulate what their endpoint returns.
   - **Click for details** — clicking a month-cell weather label or a
     weather-strip chip opens a `WeatherDetailPopover` with that day's hourly
     breakdown plus the configured external panel. Right-clicking an hourly
