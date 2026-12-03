@@ -16,6 +16,22 @@ alarms, and conflicting edits.
 The **calendar sidebar** (`CalendarSidebar`) lists your calendars and lets you
 toggle visibility per calendar.
 
+### Quick navigation
+
+The title in the toolbar is split into separate clickable pieces:
+
+- **Days** (e.g. `23–29` in week view) opens a compact month grid
+  (`DayPickerPopover`) — page months and click any day to jump there without
+  changing the current view.
+- **Month** opens a 12-month grid (`MonthPickerPopover`); its header pages the
+  year, so distant months are two clicks away.
+- **Year** opens a 30-year grid (`YearPickerPopover`).
+
+Month and year jumps keep the current day-of-month where it exists (clamped
+for shorter months) and preserve the active view. A week that spans two
+months shows both month names in the day segment and omits the separate
+month piece.
+
 ### Virtual folders
 
 Like task lists, calendars whose names contain the configured delimiter

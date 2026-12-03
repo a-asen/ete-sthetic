@@ -30,7 +30,8 @@ export function YearPickerPopover({ year, onPick, onClose }: Props) {
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
       const t = e.target as HTMLElement
-      // Don't close when clicking the title button itself (it toggles).
+      // Don't close when clicking a title segment (it toggles/switches).
+      if (t.closest('[data-cal-title-toggle]')) return
       if (t.closest('[data-year-picker-toggle]')) return
       if (!ref.current?.contains(t)) onClose()
     }

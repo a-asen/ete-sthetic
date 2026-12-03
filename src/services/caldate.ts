@@ -217,6 +217,54 @@ export function rangeTitle(view: CalView, anchor: Date): string {
     : `${f} – ${l}`
 }
 
+// The toolbar title broken into individually-clickable pieces, so the
+// month and year can each open their own picker while the day part opens
+// the mini-month day picker. Cross-month week/3-day ranges embed both
+// month names in the day segment instead of repeating one in the month
+// slot.
+export interface TitleSegments {
+  days?: string
+  month?: string
+  year?: string
+}
+
+export function titleSegments(
+  view: CalView,
+  anchor: Date,
+): TitleSegments {
+  if (view === 'year') return { year: String(anchor.getFullYear()) }
+  if (view === 'month') {
+    return {
+      month: anchor.toLocaleDateString([], { month: 'long' }),
+      year: String(anchor.getFullYear()),
+    }
+  }
+  if (view === 'day') {
+    return {
+      days: `${anchor.toLocaleDateString([], { weekday: 'short' })} ${anchor.getDate()}`,
+      month: anchor.toLocaleDateString([], { month: 'long' }),
+      year: String(anchor.getFullYear()),
+    }
+  }
+  const { days } = viewDayRange(view, anchor)
+  const first = days[0]
+  const last = days[days.length - 1]
+  const crossesMonth =
+    first.getMonth() !== last.getMonth() ||
+    first.getFullYear() !== last.getFullYear()
+  if (!crossesMonth) {
+    return {
+      days: `${first.getDate()}–${last.getDate()}`,
+      month: last.toLocaleDateString([], { month: 'long' }),
+      year: String(last.getFullYear()),
+    }
+  }
+  return {
+    days: `${first.getDate()} ${first.toLocaleDateString([], { month: 'short' })} – ${last.getDate()} ${last.toLocaleDateString([], { month: 'short' })}`,
+    year: String(last.getFullYear()),
+  }
+}
+
 // ISO date helpers — "YYYY-MM-DD" ⇄ Date, the canonical value the date
 // fields carry.
 export function pad2(n: number): string {

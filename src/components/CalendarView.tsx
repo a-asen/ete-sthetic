@@ -67,9 +67,9 @@ import {
   bucketByDay,
   dayKey,
   monthGridDays,
-  rangeTitle,
   startOfDay,
   stepAnchor,
+  titleSegments,
   viewDayRange,
 } from '../services/caldate'
 import {
@@ -114,6 +114,8 @@ import { CalendarSidebar } from './calendar/CalendarSidebar'
 import { AppIcon } from './AppIcon'
 import { CalendarSettingsPopover } from './calendar/CalendarSettingsPopover'
 import { YearPickerPopover } from './calendar/YearPickerPopover'
+import { MonthPickerPopover } from './calendar/MonthPickerPopover'
+import { DayPickerPopover } from './calendar/DayPickerPopover'
 import { useCalendarPreferences } from '../hooks/useCalendarPreferences'
 import { MAX_END_H } from '../services/calendarPreferences'
 import {
@@ -896,10 +898,12 @@ export function CalendarView({
   )
   const [isResizingCalSidebar, setIsResizingCalSidebar] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  // Click-to-pick-year popover on the calendar title. Mirrors the
-  // settings popover toggle pattern. Lets the user jump to any year
-  // without paging ‹/› month-by-month or typing into the date input.
-  const [yearPickerOpen, setYearPickerOpen] = useState(false)
+  // The calendar title is split into day / month / year segments, each
+  // opening its own quick picker. Mirrors the settings popover toggle
+  // pattern; only one picker is open at a time.
+  const [titlePopover, setTitlePopover] = useState<
+    'day' | 'month' | 'year' | null
+  >(null)
 
   async function handleLogout() {
     await logout()
@@ -2944,6 +2948,34 @@ export function CalendarView({
       ? `${saveFailedCount} failed${saveSavingCount > 0 ? ` · ${saveSavingCount} saving` : ''}`
       : `Saving ${saveJobs.length} change${saveJobs.length === 1 ? '' : 's'}`
 
+  // Title segments: day-range / month / year, each independently clickable.
+  const calTitle = titleSegments(view, anchor)
+  const jumpToDay = (d: Date) => {
+    const nd = startOfDay(d)
+    setAnchor(nd)
+    setSelected(nd)
+  }
+  const jumpToMonth = (y: number, mo: number) => {
+    const nd = new Date(
+      y,
+      mo,
+      Math.min(anchor.getDate(), daysInMonth(y, mo)),
+    )
+    setAnchor(nd)
+    setSelected(nd)
+  }
+  const jumpToYear = (y: number) => {
+    const nd = new Date(
+      y,
+      anchor.getMonth(),
+      Math.min(anchor.getDate(), daysInMonth(y, anchor.getMonth())),
+    )
+    setAnchor(nd)
+    setSelected(nd)
+  }
+  const toggleTitlePopover = (which: 'day' | 'month' | 'year') =>
+    setTitlePopover((cur) => (cur === which ? null : which))
+
   return (
     <div
       className="relative flex h-full min-h-0 flex-1 bg-bg text-text"
@@ -3071,36 +3103,76 @@ export function CalendarView({
               containerClassName="ml-1 w-40 flex-none"
             />
           </div>
-          <div className="relative">
-            <button
-              type="button"
-              data-year-picker-toggle
-              onClick={() => setYearPickerOpen((o) => !o)}
-              aria-expanded={yearPickerOpen}
-              aria-label="Pick year"
-              title="Pick year"
-              className="flex min-h-9 items-center truncate rounded px-1 text-sm font-semibold text-text transition-colors hover:bg-surface-2"
-            >
-              {rangeTitle(view, anchor)}
-            </button>
-            {yearPickerOpen && (
-              <YearPickerPopover
-                year={anchor.getFullYear()}
-                onPick={(y) => {
-                  // Jump anchor + selected to the same month/day in the
-                  // chosen year. setSelected must accompany setAnchor or
-                  // the cursor stays on the old day and the next arrow
-                  // keypress snaps back (see pickDay's comment).
-                  const nd = new Date(
-                    y,
-                    anchor.getMonth(),
-                    Math.min(anchor.getDate(), daysInMonth(y, anchor.getMonth())),
-                  )
-                  setAnchor(nd)
-                  setSelected(nd)
-                }}
-                onClose={() => setYearPickerOpen(false)}
-              />
+          <div className="flex min-w-0 items-center gap-0.5">
+            {calTitle.days && (
+              <div className="relative min-w-0">
+                <button
+                  type="button"
+                  data-cal-title-toggle
+                  onClick={() => toggleTitlePopover('day')}
+                  aria-expanded={titlePopover === 'day'}
+                  aria-label="Pick day"
+                  title="Pick day"
+                  className="flex min-h-9 items-center truncate rounded px-1.5 text-sm font-semibold text-text transition-colors hover:bg-surface-2"
+                >
+                  {calTitle.days}
+                </button>
+                {titlePopover === 'day' && (
+                  <DayPickerPopover
+                    anchor={anchor}
+                    selected={selected}
+                    today={today}
+                    showWeekNum={showWeekNum}
+                    onPick={jumpToDay}
+                    onClose={() => setTitlePopover(null)}
+                  />
+                )}
+              </div>
+            )}
+            {calTitle.month && (
+              <div className="relative min-w-0">
+                <button
+                  type="button"
+                  data-cal-title-toggle
+                  onClick={() => toggleTitlePopover('month')}
+                  aria-expanded={titlePopover === 'month'}
+                  aria-label="Pick month"
+                  title="Pick month"
+                  className="flex min-h-9 items-center truncate rounded px-1.5 text-sm font-semibold text-text transition-colors hover:bg-surface-2"
+                >
+                  {calTitle.month}
+                </button>
+                {titlePopover === 'month' && (
+                  <MonthPickerPopover
+                    year={anchor.getFullYear()}
+                    month={anchor.getMonth()}
+                    onPick={jumpToMonth}
+                    onClose={() => setTitlePopover(null)}
+                  />
+                )}
+              </div>
+            )}
+            {calTitle.year && (
+              <div className="relative">
+                <button
+                  type="button"
+                  data-cal-title-toggle
+                  onClick={() => toggleTitlePopover('year')}
+                  aria-expanded={titlePopover === 'year'}
+                  aria-label="Pick year"
+                  title="Pick year"
+                  className="flex min-h-9 items-center truncate rounded px-1.5 text-sm font-semibold text-text transition-colors hover:bg-surface-2"
+                >
+                  {calTitle.year}
+                </button>
+                {titlePopover === 'year' && (
+                  <YearPickerPopover
+                    year={anchor.getFullYear()}
+                    onPick={jumpToYear}
+                    onClose={() => setTitlePopover(null)}
+                  />
+                )}
+              </div>
             )}
           </div>
 
