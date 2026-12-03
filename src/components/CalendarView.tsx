@@ -1134,8 +1134,25 @@ export function CalendarView({
     error?: string
   }
   const [saveJobs, setSaveJobs] = useState<SaveJob[]>([])
+  const [saveJobsExpanded, setSaveJobsExpanded] = useState(false)
   const saveJobSeq = useRef(0)
   const saveJobRuns = useRef(new Map<number, () => Promise<void>>())
+
+  // Keep large batches compact: up to two chips are shown individually,
+  // more collapse into a clickable "Saving N changes" summary. Failures
+  // always force the list open so nothing error-y hides behind a count.
+  const saveJobsHasError = saveJobs.some((job) => job.status === 'error')
+  const saveJobsCollapsed =
+    saveJobs.length > 2 && !saveJobsExpanded && !saveJobsHasError
+
+  // Reset the expansion once the queue drains so the next batch starts
+  // collapsed instead of inheriting the previous batch's open state.
+  useEffect(() => {
+    if (saveJobs.length === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setSaveJobsExpanded(false)
+    }
+  }, [saveJobs.length])
 
   const dismissSaveJob = useCallback((id: number) => {
     saveJobRuns.current.delete(id)
@@ -3653,46 +3670,86 @@ export function CalendarView({
 
       {/* Background save queue chips. The event modal closes immediately,
           so this is the only in-flight feedback: one chip per save, gone
-          on success, red with Retry / Dismiss on failure. */}
+          on success, red with Retry / Dismiss on failure. Batches of more
+          than two collapse into an expandable "Saving N changes" summary;
+          failures keep the list open so errors are never hidden. */}
       {saveJobs.length > 0 && (
         <div className="fixed bottom-3 left-1/2 z-50 flex w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-col items-stretch gap-1">
-          {saveJobs.map((job) => (
-            <div
-              key={job.id}
-              role={job.status === 'error' ? 'alert' : 'status'}
-              className={
-                job.status === 'error'
-                  ? 'flex items-center gap-2 rounded-md border border-danger/40 bg-danger/10 px-3 py-1.5 text-xs text-danger shadow-lg'
-                  : 'flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text shadow-lg'
-              }
+          {saveJobsCollapsed ? (
+            <button
+              type="button"
+              aria-expanded={false}
+              onClick={() => setSaveJobsExpanded(true)}
+              className="flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text shadow-lg"
             >
               <span aria-hidden className="shrink-0">
-                {job.status === 'error' ? '⚠' : '⏳'}
+                ⏳
               </span>
               <span className="min-w-0 flex-1 truncate">
-                {job.status === 'error' ? `${job.label} — ${job.error}` : job.label}
+                Saving {saveJobs.length} changes
               </span>
-              {job.status === 'error' && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => retrySaveJob(job.id)}
-                    className="shrink-0 rounded border border-danger/50 px-1.5 py-0.5 text-[11px] hover:bg-danger/10"
-                  >
-                    Retry
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => dismissSaveJob(job.id)}
-                    aria-label="Dismiss"
-                    className="shrink-0 rounded px-1 text-danger/70 hover:text-danger"
-                  >
-                    ✕
-                  </button>
-                </>
+              <span aria-hidden className="shrink-0 text-text-faint">
+                ▸
+              </span>
+            </button>
+          ) : (
+            <>
+              {saveJobs.length > 2 && !saveJobsHasError && (
+                <button
+                  type="button"
+                  aria-expanded
+                  onClick={() => setSaveJobsExpanded(false)}
+                  className="flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-1 text-[11px] text-text-faint shadow-lg"
+                >
+                  <span className="min-w-0 flex-1 truncate">
+                    {saveJobs.length} changes
+                  </span>
+                  <span aria-hidden className="shrink-0">
+                    ▾
+                  </span>
+                </button>
               )}
-            </div>
-          ))}
+              {saveJobs.map((job) => (
+                <div
+                  key={job.id}
+                  role={job.status === 'error' ? 'alert' : 'status'}
+                  className={
+                    job.status === 'error'
+                      ? 'flex items-center gap-2 rounded-md border border-danger/40 bg-danger/10 px-3 py-1.5 text-xs text-danger shadow-lg'
+                      : 'flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text shadow-lg'
+                  }
+                >
+                  <span aria-hidden className="shrink-0">
+                    {job.status === 'error' ? '⚠' : '⏳'}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">
+                    {job.status === 'error'
+                      ? `${job.label} — ${job.error}`
+                      : job.label}
+                  </span>
+                  {job.status === 'error' && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => retrySaveJob(job.id)}
+                        className="shrink-0 rounded border border-danger/50 px-1.5 py-0.5 text-[11px] hover:bg-danger/10"
+                      >
+                        Retry
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => dismissSaveJob(job.id)}
+                        aria-label="Dismiss"
+                        className="shrink-0 rounded px-1 text-danger/70 hover:text-danger"
+                      >
+                        ✕
+                      </button>
+                    </>
+                  )}
+                </div>
+              ))}
+            </>
+          )}
         </div>
       )}
 
