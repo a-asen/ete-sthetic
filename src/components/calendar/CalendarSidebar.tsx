@@ -8,6 +8,7 @@ import {
   writeCollapsedSet,
 } from '../../services/collectionFolders'
 import { ContextMenu, type ContextMenuState } from '../ContextMenu'
+import { AppIcon } from '../AppIcon'
 import { formatSyncAge } from '../../services/syncStatus'
 import {
   REFRESH_OPTIONS,
@@ -358,12 +359,12 @@ export function CalendarSidebar({
                 (m) => new Date(m.getFullYear(), m.getMonth() - 1, 1),
               )
             }
-            className="rounded px-1.5 text-text-muted hover:bg-surface-2"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
             aria-label="Previous month"
           >
-            ‹
+            <AppIcon name="chevronLeft" className="h-4 w-4" />
           </button>
-          <span className="text-xs font-semibold text-text-muted">
+          <span className="text-sm font-semibold text-text-muted">
             {miniMonth.toLocaleDateString([], {
               month: 'long',
               year: 'numeric',
@@ -375,14 +376,14 @@ export function CalendarSidebar({
                 (m) => new Date(m.getFullYear(), m.getMonth() + 1, 1),
               )
             }
-            className="rounded px-1.5 text-text-muted hover:bg-surface-2"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
             aria-label="Next month"
           >
-            ›
+            <AppIcon name="chevronRight" className="h-4 w-4" />
           </button>
         </div>
         <div
-          className={`grid gap-px text-center text-[10px] text-text-faint ${
+          className={`grid gap-px text-center text-[11px] text-text-faint ${
             showWeekNum ? 'grid-cols-8' : 'grid-cols-7'
           }`}
         >
@@ -412,7 +413,7 @@ export function CalendarSidebar({
               <button
                 key={dayKey(day)}
                 onClick={() => onPickDay(startOfDay(day))}
-                className={`aspect-square rounded-[3px] text-[11px] ${
+                className={`aspect-square rounded-[3px] text-xs ${
                   isToday
                     ? 'bg-accent font-semibold text-bg'
                     : inRange
@@ -459,29 +460,22 @@ export function CalendarSidebar({
                   : 'Sync all calendars'
               }
               aria-label="Sync all calendars"
-              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-border text-text-faint hover:border-border-strong hover:text-text-muted disabled:cursor-not-allowed"
+              className="flex min-h-8 min-w-8 shrink-0 items-center justify-center rounded-md border border-border text-text-faint transition-colors hover:border-border-strong hover:text-text-muted disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <svg
-                viewBox="0 0 16 16"
-                className={`h-3 w-3 ${anySyncing ? 'animate-spin' : ''}`}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                aria-hidden
-              >
-                <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9" />
-                <path d="M13.5 2.5v3h-3" />
-              </svg>
+              <AppIcon
+                name="sync"
+                spin={anySyncing}
+                className="h-4 w-4"
+              />
             </button>
             <button
               type="button"
               onClick={() => setCreatingNew(true)}
               title="New calendar"
               aria-label="New calendar"
-              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-border text-[12px] leading-none text-text-faint hover:border-border-strong hover:text-text-muted"
+              className="flex min-h-8 min-w-8 shrink-0 items-center justify-center rounded-md border border-border text-text-faint transition-colors hover:border-border-strong hover:text-text-muted"
             >
-              +
+              <AppIcon name="plus" className="h-4 w-4" />
             </button>
           </div>
         </div>
@@ -502,22 +496,24 @@ export function CalendarSidebar({
               aria-label="Filter calendars"
               className="w-full rounded-md border border-border bg-surface-2 px-2 py-1 text-xs text-text outline-none placeholder:text-text-faint focus:border-border-strong"
             />
-            <div className="flex items-center justify-between text-[10px] text-text-faint">
+            <div className="flex items-center justify-end gap-1 text-text-faint">
               <button
                 type="button"
                 onClick={onShowAllCalendars}
                 title="Show every calendar"
-                className="rounded px-1 py-0.5 hover:bg-surface-2 hover:text-text-muted"
+                aria-label="Show every calendar"
+                className="flex min-h-8 min-w-8 items-center justify-center rounded-md text-text-faint transition-colors hover:bg-surface-2 hover:text-text-muted"
               >
-                Show all
+                <AppIcon name="eye" className="h-4 w-4" />
               </button>
               <button
                 type="button"
                 onClick={onHideAllCalendars}
                 title="Hide every calendar"
-                className="rounded px-1 py-0.5 hover:bg-surface-2 hover:text-text-muted"
+                aria-label="Hide every calendar"
+                className="flex min-h-8 min-w-8 items-center justify-center rounded-md text-text-faint transition-colors hover:bg-surface-2 hover:text-text-muted"
               >
-                Hide all
+                <AppIcon name="eyeOff" className="h-4 w-4" />
               </button>
               <button
                 type="button"
@@ -528,11 +524,18 @@ export function CalendarSidebar({
                     : 'Show deleted calendars'
                 }
                 aria-pressed={showDeleted}
-                className={`rounded px-1 py-0.5 hover:bg-surface-2 ${
-                  showDeleted ? 'text-accent' : 'hover:text-text-muted'
+                aria-label={
+                  showDeleted
+                    ? 'Hide deleted calendars'
+                    : 'Show deleted calendars'
+                }
+                className={`flex min-h-8 min-w-8 items-center justify-center rounded-md transition-colors hover:bg-surface-2 ${
+                  showDeleted
+                    ? 'text-accent'
+                    : 'text-text-faint hover:text-text-muted'
                 }`}
               >
-                {showDeleted ? 'Hide deleted' : 'Show deleted'}
+                <AppIcon name="filter" className="h-4 w-4" />
               </button>
             </div>
           </div>
@@ -560,7 +563,7 @@ export function CalendarSidebar({
                 if (v) onCreateCalendar(v)
                 setCreatingNew(false)
               }}
-              className="w-full rounded border border-transparent bg-transparent px-1 py-0.5 text-sm text-text outline-none focus:border-accent/40"
+              className="min-h-9 w-full rounded-md border border-transparent bg-transparent px-2 text-sm text-text outline-none focus:border-accent/40"
             />
           </div>
         )}
@@ -577,15 +580,16 @@ export function CalendarSidebar({
                 onClick={() => toggleFolder(row.key)}
                 aria-expanded={expanded}
                 title={`${row.label} (${row.children.length})`}
-                className="group flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-sm text-text-muted hover:bg-surface-2 hover:text-text"
+                className="group flex min-h-8 w-full items-center gap-1.5 rounded-md px-1.5 py-1.5 text-left text-sm text-text-muted hover:bg-surface-2 hover:text-text"
               >
                 <span
                   aria-hidden
-                  className={`shrink-0 text-[10px] text-text-faint transition-transform ${
-                    expanded ? '' : '-rotate-90'
-                  }`}
+                  className="shrink-0 text-text-faint"
                 >
-                  ▾
+                  <AppIcon
+                    name={expanded ? 'chevronDown' : 'chevronRight'}
+                    className="h-3.5 w-3.5"
+                  />
                 </span>
                 <span className="min-w-0 flex-1 truncate font-medium">
                   {row.label}
@@ -610,10 +614,10 @@ export function CalendarSidebar({
             return (
               <div
                 key={c.uid}
-                className={`flex items-center gap-2 rounded-md py-1 text-sm text-text-faint ${rowPad}`}
+                className={`flex min-h-8 items-center gap-2 rounded-md py-1.5 text-sm text-text-faint ${rowPad}`}
               >
                 <span aria-hidden className="shrink-0 px-0.5">
-                  🗑
+                  <AppIcon name="trash" className="h-3.5 w-3.5" />
                 </span>
                 <span className="min-w-0 flex-1 truncate line-through">
                   {collectionLeafName(c.name) || '(untitled)'}
@@ -628,7 +632,7 @@ export function CalendarSidebar({
             <div
               key={c.uid}
               onContextMenu={(e) => openCalMenu(e, c)}
-              className={`group flex items-center gap-1 rounded-md py-1 text-sm hover:bg-surface-2 ${rowPad}`}
+              className={`group flex min-h-8 items-center gap-1 rounded-md py-1.5 text-sm hover:bg-surface-2 ${rowPad}`}
             >
               {/* Visibility toggle as an explicit checkbox-role element.
                   Using onClick (primary-button only) instead of a
@@ -654,7 +658,7 @@ export function CalendarSidebar({
                 className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 outline-none"
               >
                 <span
-                  className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border ${
+                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border ${
                     on ? 'border-transparent' : 'border-border-strong'
                   }`}
                   style={{
@@ -666,7 +670,7 @@ export function CalendarSidebar({
                   {on && (
                     <svg
                       viewBox="0 0 12 12"
-                      className="h-2.5 w-2.5"
+                      className="h-3 w-3"
                       fill="none"
                       stroke="var(--color-bg)"
                       strokeWidth="2.5"
@@ -696,7 +700,7 @@ export function CalendarSidebar({
                     }}
                     onBlur={() => commitRename(c.uid)}
                     aria-label={`Rename ${c.name}`}
-                    className="min-w-0 flex-1 rounded border border-accent/60 bg-bg px-1 py-0.5 text-sm text-text outline-none"
+                    className="min-h-9 min-w-0 flex-1 rounded-md border border-accent/60 bg-bg px-2 text-sm text-text outline-none"
                   />
                 ) : (
                   <span
@@ -724,18 +728,7 @@ export function CalendarSidebar({
                   aria-label="Syncing"
                   title="Syncing…"
                 >
-                  <svg
-                    viewBox="0 0 16 16"
-                    className="h-3 w-3 animate-spin"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    aria-hidden
-                  >
-                    <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9" />
-                    <path d="M13.5 2.5v3h-3" />
-                  </svg>
+                  <AppIcon name="sync" spin className="h-3.5 w-3.5" />
                 </span>
               )}
               {/* Lock indicator. Status, not action — shown whenever the
@@ -745,9 +738,9 @@ export function CalendarSidebar({
                 <span
                   aria-hidden
                   title="Locked — events are read-only"
-                  className="shrink-0 px-1 text-text-faint"
+                  className="shrink-0 px-1 text-accent"
                 >
-                  🔒
+                  <AppIcon name="lock" className="h-3.5 w-3.5" />
                 </span>
               )}
               {/* Default-calendar indicator. Always shown when set,
@@ -759,7 +752,7 @@ export function CalendarSidebar({
                   title="Default calendar for new events"
                   className="shrink-0 px-1 text-accent"
                 >
-                  ★
+                  <AppIcon name="star" filled className="h-3.5 w-3.5" />
                 </span>
               )}
               {/* All per-row actions now live in a right-click menu;
@@ -770,9 +763,9 @@ export function CalendarSidebar({
                 onClick={(e) => openCalMenu(e, c)}
                 title="Calendar actions (or right-click the row)"
                 aria-label={`Actions for ${c.name}`}
-                className="hidden shrink-0 rounded px-1 text-text-faint hover:bg-surface group-hover:block group-focus-within:block"
+                className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-md text-text-faint transition-colors hover:bg-surface hover:text-text group-hover:flex group-focus-within:flex"
               >
-                ⋯
+                <AppIcon name="more" className="h-4 w-4" />
               </button>
             </div>
           )
@@ -790,9 +783,9 @@ export function CalendarSidebar({
             onClick={() => setAddingSub(true)}
             title="Add subscription (ICS URL)"
             aria-label="Add subscription"
-            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-border text-[12px] leading-none text-text-faint hover:border-border-strong hover:text-text-muted"
+            className="flex min-h-8 min-w-8 shrink-0 items-center justify-center rounded-md border border-border text-text-faint transition-colors hover:border-border-strong hover:text-text-muted"
           >
-            +
+            <AppIcon name="plus" className="h-4 w-4" />
           </button>
         </div>
         {addingSub && (
@@ -818,7 +811,7 @@ export function CalendarSidebar({
                 if (v) onAddSubscription(v)
                 setAddingSub(false)
               }}
-              className="w-full rounded border border-transparent bg-transparent px-1 py-0.5 text-sm text-text outline-none focus:border-accent/40"
+              className="min-h-9 w-full rounded-md border border-transparent bg-transparent px-2 text-sm text-text outline-none focus:border-accent/40"
             />
           </div>
         )}
@@ -835,7 +828,7 @@ export function CalendarSidebar({
           return (
             <div
               key={s.id}
-              className="group rounded-md px-1.5 py-1 text-sm hover:bg-surface-2"
+              className="group min-h-8 rounded-md px-1.5 py-1.5 text-sm hover:bg-surface-2"
             >
               <div className="flex items-center gap-1">
               <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
@@ -846,7 +839,7 @@ export function CalendarSidebar({
                   className="sr-only"
                 />
                 <span
-                  className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border ${
+                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border ${
                     on ? 'border-transparent' : 'border-border-strong'
                   }`}
                   style={{
@@ -856,7 +849,7 @@ export function CalendarSidebar({
                   {on && (
                     <svg
                       viewBox="0 0 12 12"
-                      className="h-2.5 w-2.5"
+                      className="h-3 w-3"
                       fill="none"
                       stroke="var(--color-bg)"
                       strokeWidth="2.5"
@@ -885,7 +878,7 @@ export function CalendarSidebar({
                     }}
                     onBlur={() => commitSubRename(s.id)}
                     aria-label={`Rename ${s.name}`}
-                    className="min-w-0 flex-1 rounded border border-accent/60 bg-bg px-1 py-0.5 text-sm text-text outline-none"
+                    className="min-h-9 min-w-0 flex-1 rounded-md border border-accent/60 bg-bg px-2 text-sm text-text outline-none"
                   />
                 ) : (
                   <span
@@ -909,18 +902,7 @@ export function CalendarSidebar({
                   aria-label="Syncing subscription"
                   title="Fetching…"
                 >
-                  <svg
-                    viewBox="0 0 16 16"
-                    className="h-3 w-3 animate-spin"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    aria-hidden
-                  >
-                    <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9" />
-                    <path d="M13.5 2.5v3h-3" />
-                  </svg>
+                  <AppIcon name="sync" spin className="h-3.5 w-3.5" />
                 </span>
               )}
               {s.lastError && !syncing && (
@@ -929,9 +911,9 @@ export function CalendarSidebar({
                   onClick={() => onSyncSubscription(s.id)}
                   title={`Last fetch failed: ${s.lastError}. Click to retry.`}
                   aria-label={`Retry ${s.name}`}
-                  className="shrink-0 px-1 text-danger hover:text-danger/80"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-danger hover:text-danger/80"
                 >
-                  ⚠
+                  <AppIcon name="alert" className="h-3.5 w-3.5" />
                 </button>
               )}
               <div className="hidden shrink-0 items-center group-hover:flex group-focus-within:flex">
@@ -941,20 +923,9 @@ export function CalendarSidebar({
                     onClick={() => onSyncSubscription(s.id)}
                     title="Refetch this subscription now"
                     aria-label={`Sync ${s.name}`}
-                    className="rounded px-1 text-text-faint hover:bg-surface"
+                    className="flex h-8 w-8 items-center justify-center rounded text-text-faint hover:bg-surface"
                   >
-                    <svg
-                      viewBox="0 0 16 16"
-                      className="h-3 w-3"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                      aria-hidden
-                    >
-                      <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9" />
-                      <path d="M13.5 2.5v3h-3" />
-                    </svg>
+                    <AppIcon name="sync" className="h-3.5 w-3.5" />
                   </button>
                 )}
                 <button
@@ -962,9 +933,9 @@ export function CalendarSidebar({
                   onClick={() => setRenamingSubId(s.id)}
                   title="Rename subscription"
                   aria-label={`Rename ${s.name}`}
-                  className="rounded px-1 text-text-faint hover:bg-surface"
+                  className="flex h-8 w-8 items-center justify-center rounded text-text-faint hover:bg-surface"
                 >
-                  ✎
+                  <AppIcon name="pencil" className="h-3.5 w-3.5" />
                 </button>
                 <button
                   type="button"
@@ -974,20 +945,20 @@ export function CalendarSidebar({
                   title="Subscription settings (colour, refresh cadence)"
                   aria-label={`Edit ${s.name}`}
                   aria-expanded={editing}
-                  className={`rounded px-1 hover:bg-surface ${
+                  className={`flex h-8 w-8 items-center justify-center rounded hover:bg-surface ${
                     editing ? 'text-accent' : 'text-text-faint'
                   }`}
                 >
-                  ⚙
+                  <AppIcon name="sliders" className="h-3.5 w-3.5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => onRemoveSubscription(s.id)}
                   title="Remove subscription"
                   aria-label={`Remove ${s.name}`}
-                  className="rounded px-1 text-text-faint hover:bg-surface hover:text-danger"
+                  className="flex h-8 w-8 items-center justify-center rounded text-text-faint hover:bg-surface hover:text-danger"
                 >
-                  ×
+                  <AppIcon name="x" className="h-3.5 w-3.5" />
                 </button>
               </div>
               </div>
@@ -1101,9 +1072,9 @@ function CalendarColorPicker({
           onClick={() => onPick(undefined)}
           title="Use accent default"
           aria-label="Clear colour"
-          className="flex h-5 w-5 items-center justify-center rounded-full border border-border text-[11px] text-text-faint hover:border-border-strong hover:text-text-muted"
+          className="flex h-5 w-5 items-center justify-center rounded-full border border-border text-text-faint hover:border-border-strong hover:text-text-muted"
         >
-          ✕
+          <AppIcon name="x" className="h-3 w-3" />
         </button>
       </div>
       <div className="mt-2 flex items-center gap-1">
@@ -1192,13 +1163,13 @@ function SubEditor({
             onClick={() => onChange({ color: '' })}
             title="Use accent default"
             aria-label="Accent default colour"
-            className={`flex h-4 w-4 items-center justify-center rounded-full border text-[10px] transition-colors ${
+            className={`flex h-4 w-4 items-center justify-center rounded-full border transition-colors ${
               !sub.color
                 ? 'border-text text-text'
                 : 'border-border text-text-faint hover:border-border-strong hover:text-text-muted'
             }`}
           >
-            ✕
+            <AppIcon name="x" className="h-2.5 w-2.5" />
           </button>
         </div>
         <div className="mt-1.5 flex items-center gap-1">
@@ -1221,13 +1192,13 @@ function SubEditor({
               }
             }}
             aria-label="Custom subscription colour hex"
-            className="min-w-0 flex-1 rounded border border-border bg-bg px-1 py-0.5 font-mono text-[11px] text-text outline-none focus:border-border-strong"
+            className="min-h-9 min-w-0 flex-1 rounded-md border border-border bg-bg px-2 font-mono text-sm text-text outline-none focus:border-border-strong"
           />
           <button
             type="button"
             disabled={!hexValid}
             onClick={() => onChange({ color: hex.toLowerCase() })}
-            className="shrink-0 rounded bg-accent px-1.5 py-0.5 text-[10px] font-medium text-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex min-h-9 shrink-0 items-center rounded-md bg-accent px-2.5 text-sm font-medium text-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Set
           </button>
@@ -1243,7 +1214,7 @@ function SubEditor({
             onChange({ refreshMinutes: Number(e.target.value) })
           }
           aria-label="Subscription refresh cadence"
-          className="w-full rounded border border-border bg-bg px-1.5 py-1 text-xs text-text outline-none focus:border-border-strong"
+          className="min-h-9 w-full rounded-md border border-border bg-bg px-2 text-sm text-text outline-none focus:border-border-strong"
         >
           {REFRESH_OPTIONS.map((m) => (
             <option key={m} value={m}>
@@ -1256,7 +1227,7 @@ function SubEditor({
         <button
           type="button"
           onClick={onClose}
-          className="rounded px-1.5 py-0.5 text-[11px] text-text-muted transition-colors hover:bg-surface hover:text-text"
+          className="min-h-9 rounded-md px-2.5 text-sm text-text-muted transition-colors hover:bg-surface hover:text-text"
         >
           Done
         </button>

@@ -44,11 +44,11 @@ export function PasteIcsModal({ onCancel, onParsed }: Props) {
       onClick={onCancel}
     >
       <div
-        className="flex w-full max-w-md flex-col gap-3 rounded-2xl border border-border bg-surface p-5 shadow-2xl ring-1 ring-border/60"
+        className="flex w-full max-w-md flex-col gap-3 rounded-lg border border-border bg-surface p-5 shadow-2xl ring-1 ring-border/60"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="space-y-1">
-          <h3 className="text-sm font-medium text-text">Paste invite</h3>
+          <h3 className="text-sm font-semibold text-text">Paste invite</h3>
           <p className="text-xs text-text-faint">
             Paste the raw VCALENDAR / .ics text below. Most mail
             clients expose this via "Save attachment" or "View source"
@@ -79,7 +79,7 @@ export function PasteIcsModal({ onCancel, onParsed }: Props) {
           <button
             type="button"
             onClick={onCancel}
-            className="h-8 rounded-md border border-border px-3 text-xs text-text-muted transition-colors hover:border-border-strong hover:text-text"
+            className="min-h-9 rounded-md border border-border px-3 text-sm text-text-muted transition-colors hover:border-border-strong hover:text-text"
           >
             Cancel
           </button>
@@ -87,7 +87,7 @@ export function PasteIcsModal({ onCancel, onParsed }: Props) {
             type="button"
             onClick={handleParse}
             disabled={candidates.length === 0}
-            className="h-8 rounded-md bg-accent px-3 text-xs font-medium text-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+            className="min-h-9 rounded-md bg-accent px-3 text-sm font-medium text-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Continue
           </button>

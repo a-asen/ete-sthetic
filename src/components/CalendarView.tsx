@@ -110,10 +110,15 @@ import { MonthGrid } from './calendar/MonthGrid'
 import { TimeGrid } from './calendar/TimeGrid'
 import { YearGrid } from './calendar/YearGrid'
 import { CalendarSidebar } from './calendar/CalendarSidebar'
+import { AppIcon } from './AppIcon'
 import { CalendarSettingsPopover } from './calendar/CalendarSettingsPopover'
 import { YearPickerPopover } from './calendar/YearPickerPopover'
 import { useCalendarPreferences } from '../hooks/useCalendarPreferences'
 import { MAX_END_H } from '../services/calendarPreferences'
+import {
+  INTERFACE_SCALE_CHANGED_EVENT,
+  readInterfaceScale,
+} from '../services/interfaceScale'
 import { EventComposer } from './calendar/EventComposer'
 import { ConflictModal } from './calendar/ConflictModal'
 import { EventPopover } from './calendar/EventPopover'
@@ -437,6 +442,18 @@ export function CalendarView({
     weekendWindow,
     setWeekendWindow,
   } = useCalendarPreferences()
+
+  // Global interface scale composed on top of the calendar's own pane
+  // zooms so the chrome tracks the rest of the app.
+  const [interfaceScale, setInterfaceScale] = useState<number>(
+    readInterfaceScale,
+  )
+  useEffect(() => {
+    const refresh = () => setInterfaceScale(readInterfaceScale())
+    window.addEventListener(INTERFACE_SCALE_CHANGED_EVENT, refresh)
+    return () =>
+      window.removeEventListener(INTERFACE_SCALE_CHANGED_EVENT, refresh)
+  }, [])
 
   // Birthdays overlay (fed from the contacts module's cache or, on a
   // cold first use, directly from etebase). Off by default — opt-in to
@@ -1062,6 +1079,10 @@ export function CalendarView({
     error?: string
   }
   const [saveJobs, setSaveJobs] = useState<SaveJob[]>([])
+  // When more than one save is in flight the chips collapse into a single
+  // summary; this toggles the full list. Failures always show the list so
+  // Retry / Dismiss stay reachable.
+  const [saveQueueExpanded, setSaveQueueExpanded] = useState(false)
   const saveJobSeq = useRef(0)
   const saveJobRuns = useRef(new Map<number, () => Promise<void>>())
 
@@ -1086,6 +1107,9 @@ export function CalendarView({
 
   const enqueueSave = useCallback(
     (label: string, run: () => Promise<void>) => {
+      // A fresh batch starts collapsed; keeps an old expanded state from
+      // leaking into the next queue.
+      if (saveJobRuns.current.size === 0) setSaveQueueExpanded(false)
       const id = ++saveJobSeq.current
       saveJobRuns.current.set(id, run)
       setSaveJobs((prev) => [...prev, { id, label, status: 'saving' }])
@@ -2909,6 +2933,14 @@ export function CalendarView({
     }
   }
 
+  const saveFailedCount = saveJobs.filter((j) => j.status === 'error').length
+  const saveSavingCount = saveJobs.length - saveFailedCount
+  const showSaveQueueList = saveQueueExpanded || saveFailedCount > 0
+  const saveQueueSummary =
+    saveFailedCount > 0
+      ? `${saveFailedCount} failed${saveSavingCount > 0 ? ` · ${saveSavingCount} saving` : ''}`
+      : `Saving ${saveJobs.length} change${saveJobs.length === 1 ? '' : 's'}`
+
   return (
     <div
       className="relative flex h-full min-h-0 flex-1 bg-bg text-text"
@@ -2968,50 +3000,53 @@ export function CalendarView({
         onSyncSubscription={fetchSubscription}
         onUpdateSubscription={updateSubscription}
         width={calSidebarWidth}
-        zoom={calSidebarZoom}
+        zoom={calSidebarZoom * interfaceScale}
         onResizeStart={handleCalSidebarResizeStart}
         isResizing={isResizingCalSidebar}
       />
 
       <div
         className="flex min-w-0 flex-1 flex-col"
-        style={{ zoom: calMainZoom }}
+        style={{ zoom: calMainZoom * interfaceScale }}
       >
         {/* Toolbar */}
-        <div className="flex items-center gap-3 border-b border-border px-4 py-2.5">
-          <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+          <div className="flex flex-wrap items-center gap-1">
             <button
               onClick={() => step(-1)}
-              className="rounded-md px-2 py-1 text-text-muted hover:bg-surface-2"
+              className="flex min-h-9 min-w-9 items-center justify-center rounded-md border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
               aria-label="Previous"
             >
-              ‹
+              <AppIcon name="chevronLeft" className="h-4.5 w-4.5" />
             </button>
             <button
               onClick={() => step(1)}
-              className="rounded-md px-2 py-1 text-text-muted hover:bg-surface-2"
+              className="flex min-h-9 min-w-9 items-center justify-center rounded-md border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
               aria-label="Next"
             >
-              ›
+              <AppIcon name="chevronRight" className="h-4.5 w-4.5" />
             </button>
             <button
               onClick={goToday}
-              className="ml-1 rounded-md border border-border px-2.5 py-1 text-xs text-text-muted hover:bg-surface-2"
+              className="ml-1 flex min-h-9 items-center gap-1.5 rounded-md border border-border px-2.5 text-sm text-text-muted transition-colors hover:border-border-strong hover:text-text"
             >
-              Today
+              <AppIcon name="calendar" className="h-4.5 w-4.5" />
+              <span>Today</span>
             </button>
             <button
               onClick={() => setComposer({ mode: 'new', date: anchor })}
-              className="ml-1 rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-bg hover:opacity-90"
+              className="ml-1 flex min-h-9 items-center gap-1.5 rounded-md bg-accent px-2.5 text-sm font-medium text-bg transition-opacity hover:opacity-90"
             >
-              + New
+              <AppIcon name="plus" className="h-4.5 w-4.5" />
+              <span>New</span>
             </button>
             <button
               onClick={() => setPastingIcs(true)}
               title="Paste an .ics / VCALENDAR block to import (Ctrl+V into the dialog)"
-              className="ml-1 rounded-md border border-border px-2.5 py-1 text-xs text-text-muted hover:bg-surface-2"
+              className="ml-1 flex min-h-9 items-center gap-1.5 rounded-md border border-border px-2.5 text-sm text-text-muted transition-colors hover:border-border-strong hover:text-text"
             >
-              Paste invite
+              <AppIcon name="paste" className="h-4.5 w-4.5" />
+              <span>Paste invite</span>
             </button>
             <DateField
               value={`${anchor.getFullYear()}-${String(
@@ -3028,8 +3063,9 @@ export function CalendarView({
                 setSelected(nd)
               }}
               ariaLabel="Go to date"
-              className="rounded-md border border-border bg-surface px-2 py-1 text-xs text-text-muted"
-              containerClassName="ml-1 w-36 flex-none"
+              className="min-h-9 rounded-md border border-border bg-surface px-2 text-sm text-text-muted"
+              buttonClassName="h-9 w-9"
+              containerClassName="ml-1 w-40 flex-none"
             />
           </div>
           <div className="relative">
@@ -3040,7 +3076,7 @@ export function CalendarView({
               aria-expanded={yearPickerOpen}
               aria-label="Pick year"
               title="Pick year"
-              className="truncate rounded px-1 py-0.5 text-sm font-semibold transition-colors hover:bg-surface-2"
+              className="flex min-h-9 items-center truncate rounded px-1 text-sm font-semibold text-text transition-colors hover:bg-surface-2"
             >
               {rangeTitle(view, anchor)}
             </button>
@@ -3065,14 +3101,14 @@ export function CalendarView({
             )}
           </div>
 
-          <div className="ml-auto flex items-center gap-0.5 rounded-md border border-border p-0.5 text-xs">
+          <div className="ml-auto flex items-center gap-0.5 rounded-lg border border-border p-0.5">
             {VIEWS.map((v) => (
               <button
                 key={v.id}
                 onClick={() => setView(v.id)}
-                className={`rounded px-2 py-1 ${
+                className={`flex min-h-8 items-center justify-center rounded-md px-2.5 text-sm transition-colors ${
                   view === v.id
-                    ? 'bg-accent-soft text-accent'
+                    ? 'bg-accent-soft text-accent shadow-sm'
                     : 'text-text-muted hover:bg-surface-2'
                 }`}
               >
@@ -3101,24 +3137,16 @@ export function CalendarView({
                   ? 'Show full day (00:00–24:00)'
                   : 'Limit visible hours'
               }
-              className={`flex h-7 w-7 items-center justify-center rounded-md border transition-colors ${
+              className={`flex h-9 w-9 items-center justify-center rounded-md border transition-colors ${
                 dayWindowOn
                   ? 'border-accent/50 bg-accent-soft text-accent'
                   : 'border-border text-text-muted hover:border-border-strong hover:text-text'
               }`}
             >
-              <svg
-                viewBox="0 0 16 16"
-                className="h-3.5 w-3.5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden
-              >
-                <path d="M13.5 9.5A5.5 5.5 0 1 1 6.5 2.5a4.5 4.5 0 0 0 7 7Z" />
-              </svg>
+              <AppIcon
+                name={dayWindowOn ? 'moon' : 'sun'}
+                className="h-4.5 w-4.5"
+              />
             </button>
           )}
 
@@ -3159,21 +3187,9 @@ export function CalendarView({
               aria-expanded={settingsOpen}
               aria-label="Calendar settings"
               title="Calendar settings (zoom, week numbers, overlay)"
-              className="flex h-7 w-7 items-center justify-center rounded-md border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text"
+              className="flex h-9 w-9 items-center justify-center rounded-md border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text"
             >
-              <svg
-                viewBox="0 0 16 16"
-                className="h-3.5 w-3.5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden
-              >
-                <circle cx="8" cy="8" r="2.2" />
-                <path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" />
-              </svg>
+              <AppIcon name="sliders" className="h-4.5 w-4.5" />
             </button>
             {settingsOpen && (
               <CalendarSettingsPopover
@@ -3553,7 +3569,10 @@ export function CalendarView({
                 title={importState.expanded ? 'Hide details' : 'Show details'}
               >
                 <span aria-hidden className="text-text-faint">
-                  {importState.expanded ? '▾' : '▸'}
+                  <AppIcon
+                    name={importState.expanded ? 'chevronDown' : 'chevronRight'}
+                    className="h-3.5 w-3.5"
+                  />
                 </span>
                 <span className="truncate">
                   {importState.status === 'running'
@@ -3637,11 +3656,13 @@ export function CalendarView({
                         }`}
                         title={e.outcome}
                       >
-                        {e.outcome === 'failed'
-                          ? '✕'
-                          : e.outcome === 'updated'
-                            ? '↻'
-                            : '✓'}
+                        {e.outcome === 'failed' ? (
+                          <AppIcon name="x" className="h-3.5 w-3.5" />
+                        ) : e.outcome === 'updated' ? (
+                          <AppIcon name="sync" className="h-3.5 w-3.5" />
+                        ) : (
+                          <AppIcon name="check" className="h-3.5 w-3.5" />
+                        )}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-text">
@@ -3669,48 +3690,107 @@ export function CalendarView({
         </div>
       )}
 
-      {/* Background save queue chips. The event modal closes immediately,
-          so this is the only in-flight feedback: one chip per save, gone
-          on success, red with Retry / Dismiss on failure. */}
+      {/* Background save queue. The event modal closes immediately, so this
+          is the only in-flight feedback. A single save shows its own chip;
+          several collapse into a summary ("Saving 3 changes") with an
+          expand toggle. Failures stay expanded so Retry / Dismiss are
+          always reachable. */}
       {saveJobs.length > 0 && (
         <div className="fixed bottom-3 left-1/2 z-50 flex w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-col items-stretch gap-1">
-          {saveJobs.map((job) => (
+          {saveJobs.length > 1 && (
             <div
-              key={job.id}
-              role={job.status === 'error' ? 'alert' : 'status'}
+              role={saveFailedCount > 0 ? 'alert' : 'status'}
               className={
-                job.status === 'error'
+                saveFailedCount > 0
                   ? 'flex items-center gap-2 rounded-md border border-danger/40 bg-danger/10 px-3 py-1.5 text-xs text-danger shadow-lg'
                   : 'flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text shadow-lg'
               }
             >
               <span aria-hidden className="shrink-0">
-                {job.status === 'error' ? '⚠' : '⏳'}
+                {saveFailedCount > 0 ? (
+                  <AppIcon name="alert" className="h-4 w-4" />
+                ) : (
+                  <AppIcon name="sync" spin className="h-4 w-4" />
+                )}
               </span>
               <span className="min-w-0 flex-1 truncate">
-                {job.status === 'error' ? `${job.label} — ${job.error}` : job.label}
+                {saveQueueSummary}
               </span>
-              {job.status === 'error' && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => retrySaveJob(job.id)}
-                    className="shrink-0 rounded border border-danger/50 px-1.5 py-0.5 text-[11px] hover:bg-danger/10"
-                  >
-                    Retry
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => dismissSaveJob(job.id)}
-                    aria-label="Dismiss"
-                    className="shrink-0 rounded px-1 text-danger/70 hover:text-danger"
-                  >
-                    ✕
-                  </button>
-                </>
+              {saveFailedCount === 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSaveQueueExpanded((v) => !v)}
+                  aria-expanded={showSaveQueueList}
+                  aria-label={
+                    showSaveQueueList
+                      ? 'Hide queued changes'
+                      : 'Show queued changes'
+                  }
+                  title={
+                    showSaveQueueList
+                      ? 'Hide queued changes'
+                      : 'Show queued changes'
+                  }
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
+                >
+                  <AppIcon
+                    name="chevronDown"
+                    className={`h-3.5 w-3.5 transition-transform ${
+                      showSaveQueueList ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
               )}
             </div>
-          ))}
+          )}
+          {(saveJobs.length === 1 || showSaveQueueList) && (
+            <div className="flex max-h-[40vh] flex-col gap-1 overflow-y-auto">
+              {saveJobs.map((job) => (
+                <div
+                  key={job.id}
+                  role={job.status === 'error' ? 'alert' : 'status'}
+                  className={
+                    job.status === 'error'
+                      ? 'flex items-center gap-2 rounded-md border border-danger/40 bg-danger/10 px-3 py-1.5 text-xs text-danger shadow-lg'
+                      : 'flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text shadow-lg'
+                  }
+                >
+                  <span aria-hidden className="shrink-0">
+                    {job.status === 'error' ? (
+                      <AppIcon name="alert" className="h-4 w-4" />
+                    ) : (
+                      <AppIcon name="sync" spin className="h-4 w-4" />
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">
+                    {job.status === 'error'
+                      ? `${job.label} — ${job.error}`
+                      : job.label}
+                  </span>
+                  {job.status === 'error' && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => retrySaveJob(job.id)}
+                        className="flex shrink-0 items-center gap-1 rounded border border-danger/50 px-1.5 py-0.5 text-[11px] hover:bg-danger/10"
+                      >
+                        <AppIcon name="sync" className="h-3.5 w-3.5" />
+                        Retry
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => dismissSaveJob(job.id)}
+                        aria-label="Dismiss"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-danger/70 hover:text-danger"
+                      >
+                        <AppIcon name="x" className="h-4 w-4" />
+                      </button>
+                    </>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -3724,17 +3804,17 @@ export function CalendarView({
           role="alert"
           className="fixed bottom-3 right-3 z-50 flex max-w-sm items-start gap-2 rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-xs text-danger shadow-lg"
         >
-          <span aria-hidden className="mt-px shrink-0">
-            ⚠
+          <span aria-hidden className="mt-0.5 shrink-0">
+            <AppIcon name="alert" className="h-4 w-4" />
           </span>
           <span className="min-w-0 flex-1">{syncError}</span>
           <button
             type="button"
             onClick={() => setSyncError(null)}
             aria-label="Dismiss error"
-            className="-mr-1 -mt-0.5 shrink-0 rounded p-0.5 text-danger/70 hover:text-danger"
+            className="-mr-1 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded text-danger/70 hover:text-danger"
           >
-            ✕
+            <AppIcon name="x" className="h-4 w-4" />
           </button>
         </div>
       )}

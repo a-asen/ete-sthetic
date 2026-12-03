@@ -105,7 +105,7 @@ export function ZonePicker({
                 aria-selected={i === idx}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => choose(s.zone)}
-                className={`flex w-full items-baseline justify-between gap-3 px-2 py-1 text-left text-xs transition-colors ${
+                className={`flex min-h-9 w-full items-baseline justify-between gap-3 px-2 py-1 text-left text-sm transition-colors ${
                   i === idx
                     ? 'bg-surface-2 text-text'
                     : 'text-text-muted hover:bg-surface-2 hover:text-text'

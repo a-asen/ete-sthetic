@@ -44,7 +44,7 @@ export function RecurrenceScopeModal({
         className="w-full max-w-sm rounded-lg border border-border bg-surface p-5 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="text-sm font-medium text-text">
+        <h3 className="text-sm font-semibold text-text">
           {verb} recurring event
         </h3>
         <p className="mt-1 text-xs text-text-muted">
@@ -58,7 +58,7 @@ export function RecurrenceScopeModal({
               type="button"
               disabled={busy}
               onClick={() => onPick(o.scope)}
-              className="w-full rounded-md border border-border px-3 py-2 text-left text-sm text-text hover:border-accent hover:bg-surface-2 disabled:opacity-50"
+              className="min-h-9 w-full rounded-md border border-border px-3 py-2 text-left text-sm text-text hover:border-accent hover:bg-surface-2 disabled:opacity-50"
             >
               {o.label}
             </button>
@@ -70,7 +70,7 @@ export function RecurrenceScopeModal({
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="h-8 rounded-md border border-border px-3 text-xs text-text-muted hover:border-border-strong hover:text-text disabled:opacity-50"
+            className="min-h-9 rounded-md border border-border px-3 text-sm text-text-muted hover:border-border-strong hover:text-text disabled:opacity-50"
           >
             Cancel
           </button>
