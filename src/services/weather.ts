@@ -20,6 +20,7 @@ export const EXTERNAL_PANEL_KEY = 'ete-sthetic.cal.weather.externalPanel'
 export const YR_PLACE_KEY = 'ete-sthetic.cal.weather.yrPlace'
 export const CUSTOM_EMBED_URL_KEY = 'ete-sthetic.cal.weather.customEmbedUrl'
 export const BACKGROUND_KEY = 'ete-sthetic.cal.weather.background'
+export const ARCHIVE_KEY = 'ete-sthetic.cal.weather.archive'
 const CACHE_KEY = 'ete-sthetic.cal.weather.cache'
 // Bump when the hourly payload gains fields the UI now relies on, so a
 // cached forecast without them is refreshed instead of rendering blanks.
@@ -314,6 +315,24 @@ export function writeWeatherBackground(v: boolean): void {
   }
 }
 
+// Off by default: only start keeping a local weather archive once the
+// user explicitly activates it in Settings → Calendar → Weather.
+export function readWeatherArchive(): boolean {
+  try {
+    return localStorage.getItem(ARCHIVE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function writeWeatherArchive(v: boolean): void {
+  try {
+    localStorage.setItem(ARCHIVE_KEY, v ? '1' : '0')
+  } catch {
+    // Non-fatal.
+  }
+}
+
 // History horizons offered in the settings popover. 0 = forecast only;
 // the rest are common "look back" windows. 92 is the API's hard cap on
 // the forecast endpoint — anything older needs the archive endpoint
@@ -587,6 +606,14 @@ export async function fetchWeather(
     throw new Error(`HTTP ${res.status} ${res.statusText || ''}`.trim())
   }
   const body = (await res.json()) as OpenMeteoResponse
+  return parseOpenMeteoWeather(body)
+}
+
+// Map an Open-Meteo forecast/archive response to the app's shape. Shared
+// by the live forecast and the historical archive API, which use the
+// same response structure. Invalid (often null) rows are skipped — the
+// archive can lag a few days behind "today".
+function parseOpenMeteoWeather(body: OpenMeteoResponse): WeatherFetchResult {
   const d = body.daily
   if (
     !d ||
@@ -605,12 +632,17 @@ export async function fetchWeather(
     d.weather_code.length,
   )
   for (let i = 0; i < n; i++) {
-    daily.push({
-      dayKey: d.time[i],
-      tempMax: d.temperature_2m_max[i],
-      tempMin: d.temperature_2m_min[i],
-      code: d.weather_code[i],
-    })
+    const tempMax = d.temperature_2m_max[i]
+    const tempMin = d.temperature_2m_min[i]
+    const code = d.weather_code[i]
+    if (
+      !isWeatherNumber(tempMax) ||
+      !isWeatherNumber(tempMin) ||
+      !isWmoCode(code)
+    ) {
+      continue
+    }
+    daily.push({ dayKey: d.time[i], tempMax, tempMin, code })
   }
   // Hourly is optional in the response shape (we ask for it, but
   // robust to a backend hiccup or older snapshot): just skip when
@@ -636,12 +668,15 @@ export async function fetchWeather(
       if (!tMatch) continue
       const dayKey = tMatch[1]
       const hour = Number(tMatch[2])
+      const temp = h.temperature_2m[i]
+      const code = h.weather_code[i]
+      if (!isWeatherNumber(temp) || !isWmoCode(code)) continue
       const entry: HourlyForecast = {
         key: `${dayKey}@${tMatch[2]}`,
         dayKey,
         hour,
-        temp: h.temperature_2m[i],
-        code: h.weather_code[i],
+        temp,
+        code,
       }
       // Precipitation/wind are optional in the response: keep them
       // only when the arrays contain a finite value for this hour.
@@ -653,6 +688,41 @@ export async function fetchWeather(
     }
   }
   return { daily, hourly }
+}
+
+// Historical re-analysis (ERA5) for days outside the ~92-day forecast
+// window. The archive lags real time by ~5 days, so callers should not
+// request recent dates. Only wired for the native Open-Meteo provider.
+export async function fetchArchiveWeather(
+  location: WeatherLocation,
+  units: WeatherUnits,
+  startDay: string,
+  endDay: string,
+  signal?: AbortSignal,
+): Promise<WeatherFetchResult> {
+  const params = new URLSearchParams({
+    latitude: String(location.latitude),
+    longitude: String(location.longitude),
+    start_date: startDay,
+    end_date: endDay,
+    daily: 'temperature_2m_max,temperature_2m_min,weather_code',
+    hourly: 'temperature_2m,weather_code,precipitation,windspeed_10m',
+    timezone: 'auto',
+    temperature_unit: units === 'imperial' ? 'fahrenheit' : 'celsius',
+    precipitation_unit: units === 'imperial' ? 'inch' : 'mm',
+    wind_speed_unit: units === 'imperial' ? 'mph' : 'ms',
+  })
+  const url = `https://archive-api.open-meteo.com/v1/archive?${params.toString()}`
+  const res = await tauriFetch(url, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+    signal,
+  })
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status} ${res.statusText || ''}`.trim())
+  }
+  const body = (await res.json()) as OpenMeteoResponse
+  return parseOpenMeteoWeather(body)
 }
 
 // Strict finite-number check: numbers only, no string/null coercion.
