@@ -51,7 +51,7 @@ export function YearPickerPopover({ year, onPick, onClose }: Props) {
   return (
     <div
       ref={ref}
-      className="absolute left-0 top-full z-40 mt-1 w-[15rem] rounded-md border border-border bg-surface p-2 shadow-lg"
+      className="absolute left-0 top-full z-40 mt-1 w-[15rem] rounded-lg border border-border bg-surface p-2 shadow-lg"
     >
       <div className="mb-1 text-xs text-text-muted">
         Jump to year
@@ -73,12 +73,12 @@ export function YearPickerPopover({ year, onPick, onClose }: Props) {
                 onPick(y)
                 onClose()
               }}
-              className={`rounded px-1 py-1.5 text-xs ${
+              className={`min-h-9 rounded-md border px-1 text-sm ${
                 isCurrent
-                  ? 'bg-accent-soft text-accent'
+                  ? 'border-accent/40 bg-accent-soft text-text'
                   : isHover
-                    ? 'bg-surface-2 text-text'
-                    : 'text-text-muted hover:bg-surface-2'
+                    ? 'border-transparent bg-surface-2 text-text'
+                    : 'border-transparent text-text-muted hover:bg-surface-2'
               }`}
             >
               {y}

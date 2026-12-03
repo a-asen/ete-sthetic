@@ -225,7 +225,7 @@ export function CalendarSettingsPopover({
           return (
             <label
               key={cat}
-              className="flex items-center gap-2 px-3 py-1.5 text-xs text-text-muted hover:bg-surface-2"
+              className="flex items-center gap-2 px-3 py-1.5 text-sm text-text-muted hover:bg-surface-2"
             >
               <input
                 type="checkbox"
@@ -306,7 +306,7 @@ export function CalendarSettingsPopover({
           value={sortBy}
           onChange={(e) => onSortBy(e.target.value as CalSort)}
           aria-label="Sort calendars"
-          className="rounded-md border border-border bg-surface-2 px-1.5 py-1 text-xs text-text outline-none focus:border-border-strong"
+          className="min-h-9 rounded-md border border-border bg-surface-2 px-2 text-sm text-text outline-none focus:border-border-strong"
         >
           <option value="original">As listed</option>
           <option value="name">Name (A–Z)</option>
@@ -361,7 +361,7 @@ export function CalendarSettingsPopover({
     <button
       type="button"
       onClick={onLogout}
-      className="block w-full px-3 py-2 text-left text-xs text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
+      className="block min-h-9 w-full px-3 py-2 text-left text-sm text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
     >
       Sign out
     </button>
@@ -449,7 +449,7 @@ export function CalendarSettingsPopover({
       ref={ref}
       role="dialog"
       aria-label="Calendar settings popover"
-      className="absolute right-0 top-9 z-30 w-72 rounded-md border border-border bg-surface py-1 shadow-xl"
+      className="absolute right-0 top-9 z-30 max-h-[calc(100vh-4rem)] w-72 overflow-y-auto rounded-lg border border-border bg-surface py-1 shadow-xl"
     >
       {pane === 'root' ? (
         <>
@@ -460,7 +460,7 @@ export function CalendarSettingsPopover({
             <button
               type="button"
               onClick={() => setWindowOpen(true)}
-              className="rounded-md px-1.5 py-0.5 text-[11px] text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
+              className="min-h-9 rounded-md px-2 text-sm text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
             >
               More settings…
             </button>
@@ -625,7 +625,7 @@ export function WeatherSection({
           placeholder="Latitude"
           aria-label="Latitude"
           onChange={(e) => setLat(e.target.value)}
-          className={`rounded-md border bg-surface-2 px-1.5 py-1 text-xs text-text outline-none focus:border-border-strong ${
+          className={`min-h-9 rounded-md border bg-surface-2 px-2 text-sm text-text outline-none focus:border-border-strong ${
             lat && !latValid ? 'border-danger/60' : 'border-border'
           }`}
         />
@@ -637,7 +637,7 @@ export function WeatherSection({
           placeholder="Longitude"
           aria-label="Longitude"
           onChange={(e) => setLon(e.target.value)}
-          className={`rounded-md border bg-surface-2 px-1.5 py-1 text-xs text-text outline-none focus:border-border-strong ${
+          className={`min-h-9 rounded-md border bg-surface-2 px-2 text-sm text-text outline-none focus:border-border-strong ${
             lon && !lonValid ? 'border-danger/60' : 'border-border'
           }`}
         />
@@ -648,7 +648,7 @@ export function WeatherSection({
         placeholder="Label (optional, e.g. Oslo)"
         aria-label="Location label"
         onChange={(e) => setLabel(e.target.value)}
-        className="w-full rounded-md border border-border bg-surface-2 px-1.5 py-1 text-xs text-text outline-none focus:border-border-strong"
+        className="min-h-9 w-full rounded-md border border-border bg-surface-2 px-2 text-sm text-text outline-none focus:border-border-strong"
       />
       <div className="flex items-center justify-between gap-1.5">
         <button
@@ -661,7 +661,7 @@ export function WeatherSection({
               label: label.trim(),
             })
           }
-          className="h-7 rounded-md bg-accent px-2.5 text-[11px] font-medium text-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+          className="min-h-9 rounded-md bg-accent px-2.5 text-sm font-medium text-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {location ? 'Apply' : 'Enable'}
         </button>
@@ -669,7 +669,7 @@ export function WeatherSection({
           <button
             type="button"
             onClick={() => onSetLocation(null)}
-            className="h-7 rounded-md border border-border px-2.5 text-[11px] text-text-muted transition-colors hover:border-border-strong hover:text-text"
+            className="min-h-9 rounded-md border border-border px-2.5 text-sm text-text-muted transition-colors hover:border-border-strong hover:text-text"
           >
             Off
           </button>
@@ -679,31 +679,31 @@ export function WeatherSection({
             type="button"
             onClick={onRefresh}
             disabled={!location || syncing}
-            className="ml-auto h-7 rounded-md border border-border px-2.5 text-[11px] text-text-muted transition-colors hover:border-border-strong hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
+            className="ml-auto min-h-9 rounded-md border border-border px-2.5 text-sm text-text-muted transition-colors hover:border-border-strong hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
           >
             {syncing ? 'Fetching…' : 'Refresh'}
           </button>
         )}
       </div>
       <div className="flex items-center justify-between gap-2 pt-1">
-        <span className="text-xs text-text-muted">Units</span>
+        <span className="text-sm text-text-muted">Units</span>
         <select
           value={units}
           onChange={(e) => onSetUnits(e.target.value as WeatherUnits)}
           aria-label="Temperature units"
-          className="rounded-md border border-border bg-surface-2 px-1.5 py-1 text-xs text-text outline-none focus:border-border-strong"
+          className="min-h-9 rounded-md border border-border bg-surface-2 px-2 text-sm text-text outline-none focus:border-border-strong"
         >
           <option value="metric">Celsius (°C)</option>
           <option value="imperial">Fahrenheit (°F)</option>
         </select>
       </div>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-text-muted">Refresh every</span>
+        <span className="text-sm text-text-muted">Refresh every</span>
         <select
           value={refreshMin}
           onChange={(e) => onSetRefreshMin(Number(e.target.value))}
           aria-label="Weather refresh interval"
-          className="rounded-md border border-border bg-surface-2 px-1.5 py-1 text-xs text-text outline-none focus:border-border-strong"
+          className="min-h-9 rounded-md border border-border bg-surface-2 px-2 text-sm text-text outline-none focus:border-border-strong"
         >
           {WEATHER_REFRESH_OPTIONS.map((m) => (
             <option key={m} value={m}>
@@ -718,7 +718,7 @@ export function WeatherSection({
       </div>
       <div className="flex items-center justify-between gap-2">
         <span
-          className="text-xs text-text-muted"
+          className="text-sm text-text-muted"
           title="Show observed weather for past days alongside the forecast."
         >
           History
@@ -727,7 +727,7 @@ export function WeatherSection({
           value={pastDays}
           onChange={(e) => onSetPastDays(Number(e.target.value))}
           aria-label="Weather history window"
-          className="rounded-md border border-border bg-surface-2 px-1.5 py-1 text-xs text-text outline-none focus:border-border-strong"
+          className="min-h-9 rounded-md border border-border bg-surface-2 px-2 text-sm text-text outline-none focus:border-border-strong"
         >
           {WEATHER_PAST_DAYS_OPTIONS.map((d) => (
             <option key={d} value={d}>
@@ -776,7 +776,7 @@ export function WindowRow({
   const endOpts = Array.from({ length: MAX_END_H }, (_, i) => i + 1)
   return (
     <div className="flex items-center justify-between gap-2 px-3 py-1.5">
-      <span className="min-w-0 flex-1 truncate text-xs text-text-muted">
+      <span className="min-w-0 flex-1 truncate text-sm text-text-muted">
         {label}
       </span>
       <select
@@ -787,7 +787,7 @@ export function WindowRow({
           onChange({ startH, endH: Math.max(value.endH, startH + 1) })
         }}
         aria-label={`${label} start`}
-        className="rounded-md border border-border bg-surface-2 px-1 py-0.5 text-xs text-text outline-none focus:border-border-strong"
+        className="min-h-9 rounded-md border border-border bg-surface-2 px-2 text-sm text-text outline-none focus:border-border-strong"
       >
         {startOpts.map((h) => (
           <option key={h} value={h}>
@@ -800,7 +800,7 @@ export function WindowRow({
         value={value.endH}
         onChange={(e) => onChange({ ...value, endH: Number(e.target.value) })}
         aria-label={`${label} end`}
-        className="rounded-md border border-border bg-surface-2 px-1 py-0.5 text-xs text-text outline-none focus:border-border-strong"
+        className="min-h-9 rounded-md border border-border bg-surface-2 px-2 text-sm text-text outline-none focus:border-border-strong"
       >
         {endOpts
           .filter((h) => h > value.startH)
@@ -849,7 +849,7 @@ export function TimezoneSection() {
           onChange={(e) => commitTz(e.target.value)}
           placeholder={`${tzSystem} (system)`}
           aria-label="Display timezone"
-          className="w-full rounded-md border border-border bg-bg px-2 py-1.5 text-xs text-text outline-none focus:border-accent"
+          className="min-h-9 w-full rounded-md border border-border bg-bg px-2 text-sm text-text outline-none focus:border-accent"
         />
         <datalist id={listId}>
           {zoneList().map((z) => (
@@ -884,7 +884,7 @@ function Row({
 }) {
   return (
     <div className="flex items-center justify-between gap-3 px-3 py-2">
-      <span className="text-xs text-text-muted">{label}</span>
+      <span className="text-sm text-text-muted">{label}</span>
       {children}
     </div>
   )
@@ -940,7 +940,7 @@ function Stepper({
         type="button"
         onClick={onDec}
         aria-label={`Smaller ${label}`}
-        className="flex h-6 w-6 items-center justify-center rounded-l-md text-xs transition-colors hover:bg-surface-2 hover:text-text"
+        className="flex min-h-9 min-w-9 items-center justify-center rounded-l-md text-sm transition-colors hover:bg-surface-2 hover:text-text"
       >
         −
       </button>
@@ -949,7 +949,7 @@ function Stepper({
         onClick={onReset}
         aria-label={`Reset ${label}`}
         title="Reset"
-        className="h-6 min-w-[3rem] border-x border-border px-1 text-[11px] tabular-nums transition-colors hover:bg-surface-2 hover:text-text"
+        className="min-h-9 min-w-[3rem] border-x border-border px-1 text-sm tabular-nums transition-colors hover:bg-surface-2 hover:text-text"
       >
         {value}
       </button>
@@ -957,7 +957,7 @@ function Stepper({
         type="button"
         onClick={onInc}
         aria-label={`Larger ${label}`}
-        className="flex h-6 w-6 items-center justify-center rounded-r-md text-sm transition-colors hover:bg-surface-2 hover:text-text"
+        className="flex min-h-9 min-w-9 items-center justify-center rounded-r-md text-sm transition-colors hover:bg-surface-2 hover:text-text"
       >
         +
       </button>
@@ -1011,13 +1011,13 @@ function CitySearch({ onPick }: { onPick: (r: GeocodeResult) => void }) {
           }}
           placeholder="Search city (e.g. Tromsø)"
           aria-label="Search city"
-          className="min-w-0 flex-1 rounded-md border border-border bg-surface-2 px-1.5 py-1 text-xs text-text outline-none focus:border-border-strong"
+          className="min-h-9 min-w-0 flex-1 rounded-md border border-border bg-surface-2 px-2 text-sm text-text outline-none focus:border-border-strong"
         />
         <button
           type="button"
           onClick={() => void run()}
           disabled={searching || !q.trim()}
-          className="h-7 shrink-0 rounded-md border border-border px-2 text-[11px] text-text-muted transition-colors hover:border-border-strong hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
+          className="min-h-9 shrink-0 rounded-md border border-border px-2 text-sm text-text-muted transition-colors hover:border-border-strong hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
         >
           {searching ? '…' : 'Search'}
         </button>
@@ -1043,7 +1043,7 @@ function CitySearch({ onPick }: { onPick: (r: GeocodeResult) => void }) {
                   setResults([])
                   setDidSearch(false)
                 }}
-                className="block w-full px-2 py-1 text-left text-xs text-text hover:bg-surface"
+                className="block w-full px-2 py-1 text-left text-sm text-text hover:bg-surface"
               >
                 <span className="font-medium">{r.name}</span>
                 {(r.admin1 || r.country) && (

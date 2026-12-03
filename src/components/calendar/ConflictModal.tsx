@@ -62,7 +62,7 @@ export function ConflictModal({
       className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 px-4"
     >
       <div className="w-full max-w-2xl rounded-lg border border-border bg-surface p-5 shadow-xl">
-        <h3 className="text-sm font-medium text-text">Sync conflict</h3>
+        <h3 className="text-sm font-semibold text-text">Sync conflict</h3>
         <p className="mt-1 text-xs text-text-muted">
           This event also changed on the server. Choose which version to
           keep — or close and reconcile manually.
@@ -103,7 +103,7 @@ export function ConflictModal({
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="h-8 rounded-md border border-border px-3 text-xs text-text-muted hover:border-border-strong hover:text-text disabled:opacity-50"
+            className="min-h-9 rounded-md border border-border px-3 text-sm text-text-muted hover:border-border-strong hover:text-text disabled:opacity-50"
           >
             Close
           </button>
@@ -111,7 +111,7 @@ export function ConflictModal({
             type="button"
             onClick={onKeepCloud}
             disabled={busy}
-            className="ml-auto h-8 rounded-md border border-border px-3 text-xs text-text hover:border-border-strong disabled:opacity-50"
+            className="ml-auto min-h-9 rounded-md border border-border px-3 text-sm text-text hover:border-border-strong disabled:opacity-50"
           >
             Keep server
           </button>
@@ -119,7 +119,7 @@ export function ConflictModal({
             type="button"
             onClick={onKeepLocal}
             disabled={busy}
-            className="h-8 rounded-md bg-accent px-3 text-xs font-medium text-bg hover:opacity-90 disabled:opacity-50"
+            className="min-h-9 rounded-md bg-accent px-3 text-sm font-medium text-bg hover:opacity-90 disabled:opacity-50"
           >
             {busy ? 'Working…' : 'Keep mine'}
           </button>

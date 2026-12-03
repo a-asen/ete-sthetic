@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { EventItem } from '../../types'
 import { displayTz } from '../../services/times'
+import { AppIcon } from '../AppIcon'
 
 function when(item: EventItem): string {
   const { start, end, allDay, tzid, tzidEnd } = item.event
@@ -116,20 +117,20 @@ export function EventPopover({
       className="fixed z-50 w-72 rounded-lg border border-border bg-surface p-4 shadow-xl"
     >
         <div className="mb-2 flex items-start gap-2">
-          <h3 className="min-w-0 flex-1 break-words text-sm font-medium text-text">
+          <h3 className="min-w-0 flex-1 break-words text-sm font-semibold text-text">
             {ev.recurring && '↻ '}
             {ev.summary || '(no title)'}
           </h3>
           <button
             onClick={onClose}
-            className="-mr-1 -mt-1 rounded p-1 text-text-faint hover:text-text"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-text-faint transition-colors hover:bg-surface-2 hover:text-text"
             aria-label="Close"
           >
-            ✕
+            <AppIcon name="x" className="h-4 w-4" />
           </button>
         </div>
 
-        <dl className="space-y-1 text-xs">
+        <dl className="space-y-1 text-sm">
           <div className="text-text-muted">{when(item)}</div>
           {calName && (
             <div className="text-text-faint">Calendar: {calName}</div>
@@ -161,14 +162,14 @@ export function EventPopover({
             <button
               onClick={onEdit}
               disabled={busy}
-              className="h-7 rounded-md bg-accent px-3 text-xs font-medium text-bg hover:opacity-90 disabled:opacity-50"
+              className="min-h-9 rounded-md bg-accent px-3 text-sm font-medium text-bg hover:opacity-90 disabled:opacity-50"
             >
               Edit
             </button>
             <button
               onClick={onDelete}
               disabled={busy}
-              className="h-7 rounded-md border border-border px-2.5 text-xs text-danger hover:border-danger disabled:opacity-50"
+              className="min-h-9 rounded-md border border-border px-3 text-sm text-danger hover:border-danger disabled:opacity-50"
             >
               Delete
             </button>

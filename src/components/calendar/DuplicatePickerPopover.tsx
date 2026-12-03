@@ -54,14 +54,14 @@ export function DuplicatePickerPopover({
       ref={rootRef}
       role="dialog"
       aria-label="Duplicate to calendar"
-      className="fixed z-50 w-60 overflow-hidden rounded-md border border-border bg-surface shadow-xl"
+      className="fixed z-50 w-60 overflow-hidden rounded-lg border border-border bg-surface shadow-xl"
       style={{ left, top }}
     >
       <div className="border-b border-border px-2 py-1.5 text-[11px] font-medium uppercase tracking-wide text-text-faint">
         Duplicate to…
       </div>
       {calendars.length === 0 ? (
-        <p className="px-2 py-2 text-xs text-text-faint">
+        <p className="px-2 py-2 text-sm text-text-faint">
           No writable calendars.
         </p>
       ) : (
@@ -72,11 +72,11 @@ export function DuplicatePickerPopover({
                 type="button"
                 disabled={busy}
                 onClick={() => onPick(c.uid)}
-                className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-sm text-text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex min-h-9 w-full items-center gap-2 px-2 py-1.5 text-left text-sm text-text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <span
                   aria-hidden
-                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                  className="h-3 w-3 shrink-0 rounded-full"
                   style={{ background: c.color ?? 'var(--color-accent)' }}
                 />
                 <span className="truncate">{c.name}</span>

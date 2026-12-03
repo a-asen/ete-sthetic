@@ -102,10 +102,10 @@ export function ImportIcsModal({
       onClick={onCancel}
     >
       <div
-        className="flex w-full max-w-md flex-col gap-3 rounded-2xl border border-border bg-surface p-5 shadow-2xl ring-1 ring-border/60"
+        className="flex w-full max-w-md flex-col gap-3 rounded-lg border border-border bg-surface p-5 shadow-2xl ring-1 ring-border/60"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="text-sm font-medium text-text">
+        <h3 className="text-sm font-semibold text-text">
           {candidates.length === 1
             ? 'Import event'
             : `Import ${candidates.length} events`}
@@ -138,7 +138,7 @@ export function ImportIcsModal({
             value={target}
             onChange={(e) => setTarget(e.target.value)}
             disabled={submitting || live.length === 0}
-            className="w-full rounded-md border border-border bg-surface-2 px-2 py-1.5 text-sm text-text outline-none focus:border-border-strong"
+            className="min-h-9 w-full rounded-md border border-border bg-surface-2 px-2 text-sm text-text outline-none focus:border-border-strong"
           >
             {live.length === 0 ? (
               <option value="">No calendars available</option>
@@ -169,7 +169,7 @@ export function ImportIcsModal({
               type="button"
               onClick={onCancel}
               disabled={submitting}
-              className="h-8 rounded-md border border-border px-3 text-xs text-text-muted transition-colors hover:border-border-strong hover:text-text disabled:cursor-not-allowed disabled:opacity-50"
+              className="min-h-9 rounded-md border border-border px-3 text-sm text-text-muted transition-colors hover:border-border-strong hover:text-text disabled:cursor-not-allowed disabled:opacity-50"
             >
               Cancel
             </button>
@@ -177,7 +177,7 @@ export function ImportIcsModal({
               type="button"
               onClick={handleConfirm}
               disabled={!target || submitting || candidates.length === 0}
-              className="h-8 rounded-md bg-accent px-3 text-xs font-medium text-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+              className="min-h-9 rounded-md bg-accent px-3 text-sm font-medium text-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {submitting ? 'Importing…' : 'Import'}
             </button>

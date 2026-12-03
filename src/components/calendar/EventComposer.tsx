@@ -10,6 +10,7 @@ import {
 import { ZonePicker } from './ZonePicker'
 import { ConfirmModal } from '../ConfirmModal'
 import { DateField } from '../DateField'
+import { AppIcon } from '../AppIcon'
 import { useUndoableValue } from '../../hooks/useUndoableValue'
 import { registerUnsavedGuard } from '../../services/unsavedGuard'
 import {
@@ -30,7 +31,7 @@ import {
 // Shared styling for the small multi-select toggle pills used by the
 // custom-recurrence weekday / position pickers.
 function togglePill(on: boolean): string {
-  return `min-w-[2.4rem] rounded-md border px-2 py-1 text-[11px] transition-colors ${
+  return `min-h-9 min-w-[2.4rem] rounded-md border px-2 text-sm transition-colors ${
     on
       ? 'border-accent/60 bg-accent-soft text-text'
       : 'border-border bg-bg text-text-muted hover:border-border-strong hover:text-text'
@@ -622,7 +623,7 @@ export function EventComposer({
   // and releases over the backdrop doesn't count as a dismiss click.
   const backdropDownRef = useRef(false)
 
-  const field = 'w-full rounded-md border border-border bg-bg px-2 py-1.5 text-sm text-text outline-none focus:border-accent'
+  const field = 'min-h-9 w-full rounded-md border border-border bg-bg px-2 py-1.5 text-sm text-text outline-none focus:border-accent'
 
   // Resizable event dialog. The size is persisted on pointer-up and reused
   // for every subsequent composer (new or edit).
@@ -722,7 +723,7 @@ export function EventComposer({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-        <h3 className="mb-4 text-sm font-medium text-text">
+        <h3 className="mb-4 text-sm font-semibold text-text">
           {editing ? 'Edit event' : 'New event'}
         </h3>
 
@@ -762,7 +763,7 @@ export function EventComposer({
               onChange={setCalUid}
               title={editing ? 'Change calendar to move this event' : undefined}
             />
-            <label className="flex shrink-0 items-center gap-1.5 text-xs text-text-muted">
+            <label className="flex shrink-0 items-center gap-1.5 text-sm text-text-muted">
               <input
                 type="checkbox"
                 checked={allDay}
@@ -783,13 +784,13 @@ export function EventComposer({
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <div className="mb-1 text-[11px] text-text-faint">Start</div>
+              <div className="mb-1 text-sm text-text-faint">Start</div>
               <DateField
                 value={startDate}
                 onChange={setStartDate}
                 onKeyMods={(e) => handleDateArrowMods(e, startDate, setStartDate)}
                 className={field}
-                buttonClassName="h-8 w-8"
+                buttonClassName="h-9 w-9"
               />
               {!allDay && (
                 <input
@@ -805,13 +806,13 @@ export function EventComposer({
               )}
             </div>
             <div>
-              <div className="mb-1 text-[11px] text-text-faint">End</div>
+              <div className="mb-1 text-sm text-text-faint">End</div>
               <DateField
                 value={endDate}
                 onChange={setEndDate}
                 onKeyMods={(e) => handleDateArrowMods(e, endDate, setEndDate)}
                 className={field}
-                buttonClassName="h-8 w-8"
+                buttonClassName="h-9 w-9"
               />
               {!allDay && (
                 <input
@@ -830,7 +831,7 @@ export function EventComposer({
 
           {!allDay && (
             <div>
-              <div className="mb-1 text-[11px] text-text-faint">
+              <div className="mb-1 text-sm text-text-faint">
                 Timezone
               </div>
               <ZonePicker
@@ -840,7 +841,7 @@ export function EventComposer({
                 ariaLabel="Event timezone"
                 className={field}
               />
-              <div className="mb-1 mt-2 text-[11px] text-text-faint">
+              <div className="mb-1 mt-2 text-sm text-text-faint">
                 End timezone
               </div>
               <ZonePicker
@@ -878,7 +879,7 @@ export function EventComposer({
             </div>
           )}
 
-          <label className="flex items-center gap-2 text-xs text-text-muted">
+          <label className="flex items-center gap-2 text-sm text-text-muted">
             <span className="shrink-0">Repeats</span>
             <select
               value={repeat}
@@ -917,14 +918,14 @@ export function EventComposer({
           )}
 
           <div>
-            <div className="mb-1 flex items-center gap-2 text-xs text-text-muted">
+            <div className="mb-1 flex items-center gap-2 text-sm text-text-muted">
               <span className="shrink-0">Reminders</span>
               <button
                 type="button"
                 onClick={() =>
                   setReminders((r) => [...r, newReminderEntry(-10 * 60)])
                 }
-                className="ml-auto rounded-md border border-border px-2 py-0.5 text-[11px] text-text-muted hover:border-border-strong hover:text-text"
+                className="ml-auto min-h-9 rounded-md border border-border px-2 text-sm text-text-muted hover:border-border-strong hover:text-text"
               >
                 + Add reminder
               </button>
@@ -989,7 +990,7 @@ export function EventComposer({
               type="button"
               onClick={onDelete}
               disabled={saving}
-              className="h-8 rounded-md border border-border px-3 text-xs text-danger hover:border-danger disabled:opacity-50"
+              className="min-h-9 rounded-md border border-border px-3 text-sm text-danger hover:border-danger disabled:opacity-50"
             >
               Delete
             </button>
@@ -997,7 +998,7 @@ export function EventComposer({
           <button
             type="button"
             onClick={requestClose}
-            className="ml-auto h-8 rounded-md border border-border px-3 text-xs text-text-muted hover:border-border-strong hover:text-text"
+            className="ml-auto min-h-9 rounded-md border border-border px-3 text-sm text-text-muted hover:border-border-strong hover:text-text"
           >
             Cancel
           </button>
@@ -1006,7 +1007,7 @@ export function EventComposer({
             onClick={submit}
             disabled={saving}
             title="Ctrl/Cmd+Enter"
-            className="h-8 rounded-md bg-accent px-3 text-xs font-medium text-bg hover:opacity-90 disabled:opacity-50"
+            className="min-h-9 rounded-md bg-accent px-3 text-sm font-medium text-bg hover:opacity-90 disabled:opacity-50"
           >
             {saving ? 'Saving…' : editing ? 'Save' : 'Create'}
           </button>
@@ -1063,7 +1064,7 @@ function CustomRruleBlock({
   preserveOnly: boolean
 }) {
   const field =
-    'rounded-md border border-border bg-bg px-2 py-1 text-xs text-text outline-none focus:border-accent'
+    'min-h-9 rounded-md border border-border bg-bg px-2 text-sm text-text outline-none focus:border-accent'
   const DAY_LABELS: Record<Weekday, string> = {
     MO: 'Mon',
     TU: 'Tue',
@@ -1074,7 +1075,7 @@ function CustomRruleBlock({
     SU: 'Sun',
   }
   return (
-    <div className="space-y-2 rounded-md border border-border bg-surface-2/50 p-2 text-xs text-text-muted">
+    <div className="space-y-2 rounded-md border border-border bg-surface-2/50 p-2 text-sm text-text-muted">
       {preserveOnly && (
         <p className="text-[11px] text-text-faint">
           This event has a recurrence rule the editor can't fully
@@ -1324,7 +1325,7 @@ function ReminderRow({
   onRemove: () => void
 }) {
   const field =
-    'rounded-md border border-border bg-bg px-2 py-1 text-xs text-text outline-none focus:border-accent'
+    'min-h-9 rounded-md border border-border bg-bg px-2 text-sm text-text outline-none focus:border-accent'
   const [custom, setCustom] = useState(initialCustom)
   const [customUnit, setCustomUnit] = useState<'min' | 'hour' | 'day'>(() => {
     const m = Math.abs(seconds)
@@ -1417,9 +1418,9 @@ function ReminderRow({
         onClick={onRemove}
         aria-label="Remove reminder"
         title="Remove reminder"
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border text-text-muted hover:border-danger hover:text-danger"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border text-text-muted hover:border-danger hover:text-danger"
       >
-        ×
+        <AppIcon name="trash" className="h-4 w-4" />
       </button>
     </div>
   )
@@ -1531,11 +1532,13 @@ function CalendarSelect({
         }}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="flex w-full items-center gap-2 rounded-md border border-border bg-bg px-2 py-1.5 text-left text-sm text-text outline-none focus:border-accent"
+        className="flex min-h-9 w-full items-center gap-2 rounded-md border border-border bg-bg px-2 py-1.5 text-left text-sm text-text outline-none focus:border-accent"
       >
         {swatch(current)}
         <span className="truncate">{current?.name ?? 'Select calendar'}</span>
-        <span className="ml-auto shrink-0 text-text-faint">▾</span>
+        <span className="ml-auto shrink-0 text-text-faint">
+          <AppIcon name="chevronDown" className="h-4 w-4" />
+        </span>
       </button>
       {open && (
         <div className="absolute left-0 right-0 z-50 mt-1 overflow-hidden rounded-md border border-border bg-surface shadow-xl">
@@ -1580,7 +1583,7 @@ function CalendarSelect({
                     aria-selected={c.uid === value}
                     onMouseEnter={() => setActiveIdx(i)}
                     onClick={() => choose(c.uid)}
-                    className={`flex w-full items-center gap-2 px-2 py-1.5 text-left text-sm ${
+                    className={`flex min-h-9 w-full items-center gap-2 px-2 py-1.5 text-left text-sm ${
                       i === activeIdx
                         ? 'bg-surface-2 text-text'
                         : 'text-text-muted'
@@ -1589,7 +1592,9 @@ function CalendarSelect({
                     {swatch(c)}
                     <span className="truncate">{c.name}</span>
                     {c.uid === value && (
-                      <span className="ml-auto shrink-0 text-accent">✓</span>
+                      <span className="ml-auto shrink-0 text-accent">
+                        <AppIcon name="check" className="h-4 w-4" />
+                      </span>
                     )}
                   </button>
                 </li>
