@@ -43,6 +43,9 @@ interface Props {
   customEmbedUrl: string
   anchor: WeatherDetailAnchor
   onClose: () => void
+  // Force the initial tab (e.g. "Yr.no" when opened from a context menu).
+  // Falls back to the first available tab if it isn't present.
+  initialTab?: WeatherExternalPanel
 }
 
 const TAB_LABELS: Record<WeatherExternalPanel, string> = {
@@ -62,11 +65,12 @@ export function WeatherDetailPopover({
   customEmbedUrl,
   anchor,
   onClose,
+  initialTab,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState({ left: anchor.x, top: anchor.y })
   const [activeTabState, setActiveTab] = useState<WeatherExternalPanel>(
-    location ? 'none' : externalPanel,
+    initialTab ?? (location ? 'none' : externalPanel),
   )
   const [theme, setTheme] = useState<Theme>(readStoredTheme())
 

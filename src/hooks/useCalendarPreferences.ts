@@ -22,6 +22,7 @@ import {
   readShowTasks,
   readShowWeekNum,
   readWeatherBackgroundPref,
+  readWeatherArchivePref,
   readWeatherCustomEmbedUrlPref,
   readWeatherCustomUrlPref,
   readWeatherExternalPanelPref,
@@ -46,6 +47,7 @@ import {
   writeShowTasks,
   writeShowWeekNum,
   writeWeatherBackgroundPref,
+  writeWeatherArchivePref,
   writeWeatherCustomEmbedUrlPref,
   writeWeatherCustomUrlPref,
   writeWeatherExternalPanelPref,
@@ -99,6 +101,8 @@ export interface CalendarPreferences {
   setWeatherBackground: (v: boolean) => void
   weatherToolbarIcon: boolean
   setWeatherToolbarIcon: (v: boolean) => void
+  weatherArchive: boolean
+  setWeatherArchive: (v: boolean) => void
   calMainZoom: number
   adjustCalMainZoom: (delta: number | 'reset') => void
   calSidebarZoom: number
@@ -157,6 +161,9 @@ export function useCalendarPreferences(): CalendarPreferences {
   const [weatherToolbarIcon, setWeatherToolbarIconState] = useState(
     readWeatherToolbarIconPref,
   )
+  const [weatherArchive, setWeatherArchiveState] = useState(
+    readWeatherArchivePref,
+  )
   const [calMainZoom, setCalMainZoom] = useState(readCalMainZoom)
   const [calSidebarZoom, setCalSidebarZoom] = useState(readCalSidebarZoom)
   const [calHourPx, setCalHourPx] = useState(readCalHourPx)
@@ -191,6 +198,7 @@ export function useCalendarPreferences(): CalendarPreferences {
         setWeatherCustomEmbedUrlState(readWeatherCustomEmbedUrlPref())
         setWeatherBackgroundState(readWeatherBackgroundPref())
         setWeatherToolbarIconState(readWeatherToolbarIconPref())
+        setWeatherArchiveState(readWeatherArchivePref())
         setCalMainZoom(readCalMainZoom())
         setCalSidebarZoom(readCalSidebarZoom())
         setCalHourPx(readCalHourPx())
@@ -247,6 +255,9 @@ export function useCalendarPreferences(): CalendarPreferences {
           break
         case 'ete-sthetic.cal.weather.toolbarIcon':
           setWeatherToolbarIconState(readWeatherToolbarIconPref())
+          break
+        case 'ete-sthetic.cal.weather.archive':
+          setWeatherArchiveState(readWeatherArchivePref())
           break
         case 'cal.mainZoom':
           setCalMainZoom(readCalMainZoom())
@@ -363,6 +374,10 @@ export function useCalendarPreferences(): CalendarPreferences {
     writeWeatherToolbarIconPref(v)
   }, [])
 
+  const setWeatherArchive = useCallback((v: boolean) => {
+    writeWeatherArchivePref(v)
+  }, [])
+
   const adjustCalMainZoom = useCallback(
     (delta: number | 'reset') => {
       const next =
@@ -466,6 +481,8 @@ export function useCalendarPreferences(): CalendarPreferences {
     setWeatherBackground,
     weatherToolbarIcon,
     setWeatherToolbarIcon,
+    weatherArchive,
+    setWeatherArchive,
     calMainZoom,
     adjustCalMainZoom,
     calSidebarZoom,

@@ -184,20 +184,31 @@ collection:
   - **Hourly weather in grid** — when enabled, day/week views show a compact
     weather block beside each hour that has forecast data: icon, temperature,
     and precipitation/wind speed when the source provides them (single-day
-    view also shows the condition label and units). Events are indented past
-    this block so the forecast stays readable, and the separate four-sample
-    weather strip is hidden while the hourly grid is on. The same toggle
-    applies subtle color-mix tints per weather condition (clear, partly
-    cloudy, cloud, fog, rain, snow, thunder) layered over the existing
-    event-heatmap cells in Month view and the day-header cells in
-    day/week/3-day views. Uses the native forecast only.
-  - **Click for details** — clicking a month-cell weather label, a
-    weather-strip chip, or an hourly icon in a day/week column opens a
-    `WeatherDetailPopover` with that day's hourly breakdown plus the configured
-    external panel. The popover tracks live theme changes so the Yr iframe
-    stays in the correct light/dark mode while open. When both native data and
-    an external panel are configured, the popover shows two tabs; if only an
-    external panel is configured, it opens directly on that panel.
+    view also shows the condition label and units). Clicking a weather block
+    widens the strip for every day so the condition and units are visible;
+    clicking again collapses it. Events are indented past this block so the
+    forecast stays readable, and the separate four-sample weather strip is
+    hidden while the hourly grid is on. The same toggle applies subtle
+    color-mix tints per weather condition (clear, partly cloudy, cloud, fog,
+    rain, snow, thunder) layered over the existing event-heatmap cells in
+    Month view and the day-header cells in day/week/3-day views. Uses the
+    native forecast only.
+  - **Stored history** — off by default. Enable **Store weather history** in
+    Settings → Calendar → Weather to merge fetched daily and hourly forecasts
+    into a local IndexedDB archive keyed by location, units, and provider.
+    Scrolling to days outside the live forecast window reads the archive, and
+    Open-Meteo days older than the ~92-day forecast horizon are backfilled from
+    the historical archive API (which lags real time by about five days).
+    Custom JSON sources only accumulate what their endpoint returns.
+  - **Click for details** — clicking a month-cell weather label or a
+    weather-strip chip opens a `WeatherDetailPopover` with that day's hourly
+    breakdown plus the configured external panel. Right-clicking an hourly
+    weather block in a day/week column opens a small menu with **Hourly grid**
+    and the configured external panel (Yr.no or custom). The popover tracks
+    live theme changes so the Yr iframe stays in the correct light/dark mode
+    while open. When both native data and an external panel are configured,
+    the popover shows two tabs; if only an external panel is configured, it
+    opens directly on that panel.
   - **Weather icon in top bar** — off by default. When enabled, adds a
     compact toolbar button (visible whenever a native location or valid
     external panel is configured) that opens the weather details popover for

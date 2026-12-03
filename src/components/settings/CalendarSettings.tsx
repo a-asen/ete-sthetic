@@ -56,6 +56,8 @@ export function CalendarSettings() {
     setWeatherBackground,
     weatherToolbarIcon,
     setWeatherToolbarIcon,
+    weatherArchive,
+    setWeatherArchive,
     calMainZoom,
     adjustCalMainZoom,
     calSidebarZoom,
@@ -211,6 +213,8 @@ export function CalendarSettings() {
           onSetBackground={setWeatherBackground}
           toolbarIcon={weatherToolbarIcon}
           onSetToolbarIcon={setWeatherToolbarIcon}
+          archive={weatherArchive}
+          onSetArchive={setWeatherArchive}
         />
       </SettingsSection>
 

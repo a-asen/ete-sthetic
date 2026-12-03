@@ -37,6 +37,14 @@ import {
   saveSubSnapshot,
 } from '../services/icsSubscriptionSnapshot'
 import {
+  WEATHER_ARCHIVE_DELAY_DAYS,
+  backfillWeatherArchive,
+  loadWeatherArchive,
+  saveWeatherArchive,
+  weatherArchiveScopeKey,
+  type WeatherArchiveScope,
+} from '../services/weatherArchive'
+import {
   cacheSourceMatches,
   fetchCustomWeatherJson,
   fetchWeather,
@@ -47,6 +55,7 @@ import {
   writeWeatherCache,
   type DailyForecast,
   type HourlyForecast,
+  type WeatherExternalPanel,
   type WeatherLocation,
 } from '../services/weather'
 import {
@@ -274,6 +283,24 @@ const VIEWS: { id: CalView; label: string }[] = [
 
 const ACCENT = 'var(--color-accent)'
 
+function mergeDaily(
+  prev: DailyForecast[],
+  incoming: DailyForecast[],
+): DailyForecast[] {
+  const m = new Map(prev.map((d) => [d.dayKey, d]))
+  for (const d of incoming) m.set(d.dayKey, d)
+  return [...m.values()]
+}
+
+function mergeHourly(
+  prev: HourlyForecast[],
+  incoming: HourlyForecast[],
+): HourlyForecast[] {
+  const m = new Map(prev.map((h) => [h.key, h]))
+  for (const h of incoming) m.set(h.key, h)
+  return [...m.values()]
+}
+
 interface CalendarViewProps {
   onLoggedOut: () => void
   // "Reveal this event" from the global meta-search: jump the view to its
@@ -428,6 +455,8 @@ export function CalendarView({
     setWeatherBackground,
     weatherToolbarIcon,
     setWeatherToolbarIcon,
+    weatherArchive,
+    setWeatherArchive,
     calMainZoom,
     adjustCalMainZoom,
     calSidebarZoom,
@@ -758,6 +787,10 @@ export function CalendarView({
   )
   const [weatherSyncing, setWeatherSyncing] = useState(false)
   const [weatherError, setWeatherError] = useState<string | null>(null)
+  // Locally persisted history, merged under the live forecast below.
+  // Only populated when the user has activated the archive pref.
+  const [archivedDaily, setArchivedDaily] = useState<DailyForecast[]>([])
+  const [archivedHourly, setArchivedHourly] = useState<HourlyForecast[]>([])
 
   const refreshWeather = useCallback(async () => {
     if (!weatherLocation) return
@@ -870,14 +903,69 @@ export function CalendarView({
     return () => window.clearInterval(handle)
   }, [weatherLocation, weatherRefreshMin, refreshWeather])
 
+  // Archive scope: provider + source + location + units. Null while the
+  // user hasn't activated weather history, which gates both reads and
+  // writes so nothing accumulates by default.
+  const weatherArchiveScope = useMemo<WeatherArchiveScope | null>(() => {
+    if (!weatherLocation || !weatherArchive) return null
+    return {
+      location: weatherLocation,
+      units: weatherUnits,
+      provider: weatherProvider,
+      sourceUrl: weatherProvider === 'custom-json' ? weatherCustomUrl : '',
+    }
+  }, [
+    weatherLocation,
+    weatherUnits,
+    weatherProvider,
+    weatherCustomUrl,
+    weatherArchive,
+  ])
+
+  // Persist the live forecast into the archive whenever it changes and
+  // history is active. Only days up to today are kept: future days are
+  // forecasts, not history, and will be archived once they pass.
+  useEffect(() => {
+    if (!weatherArchiveScope) return
+    const todayKey = dayKey(startOfDay(new Date()))
+    const daily = weatherDaily.filter((d) => d.dayKey <= todayKey)
+    const hourly = weatherHourly.filter((h) => h.dayKey <= todayKey)
+    if (daily.length === 0 && hourly.length === 0) return
+    void saveWeatherArchive(weatherArchiveScope, daily, hourly).catch(() => {})
+  }, [weatherArchiveScope, weatherDaily, weatherHourly])
+
+  // Live forecast first; archived rows fill any day/hour it doesn't
+  // cover. Both feeds are keyed by the same dayKey / `day@HH` strings.
+  const allDaily = useMemo(() => {
+    const m = new Map<string, DailyForecast>()
+    for (const d of weatherDaily) m.set(d.dayKey, d)
+    if (weatherArchive) {
+      for (const d of archivedDaily) {
+        if (!m.has(d.dayKey)) m.set(d.dayKey, d)
+      }
+    }
+    return [...m.values()]
+  }, [weatherDaily, archivedDaily, weatherArchive])
+
+  const allHourly = useMemo(() => {
+    const m = new Map<string, HourlyForecast>()
+    for (const h of weatherHourly) m.set(h.key, h)
+    if (weatherArchive) {
+      for (const h of archivedHourly) {
+        if (!m.has(h.key)) m.set(h.key, h)
+      }
+    }
+    return [...m.values()]
+  }, [weatherHourly, archivedHourly, weatherArchive])
+
   // Index forecast by dayKey for O(1) lookup in the grid.
   const weatherByDay = useMemo(() => {
     const m = new Map<string, DailyForecast>()
     if (weatherLocation) {
-      for (const d of weatherDaily) m.set(d.dayKey, d)
+      for (const d of allDaily) m.set(d.dayKey, d)
     }
     return m
-  }, [weatherDaily, weatherLocation])
+  }, [allDaily, weatherLocation])
   // Index hourly entries by `YYYY-MM-DD@HH`. Used by TimeGrid's
   // weather strip to look up per-hour rows. ~168 entries (7 days × 24)
   // — small enough to scan, but a Map lets the per-day-per-hour
@@ -885,10 +973,10 @@ export function CalendarView({
   const weatherByHour = useMemo(() => {
     const m = new Map<string, HourlyForecast>()
     if (weatherLocation) {
-      for (const h of weatherHourly) m.set(h.key, h)
+      for (const h of allHourly) m.set(h.key, h)
     }
     return m
-  }, [weatherHourly, weatherLocation])
+  }, [allHourly, weatherLocation])
   // Calendar UI sizing prefs.
   const [calSidebarWidth, setCalSidebarWidth] = useState<number>(() =>
     readNum(
@@ -931,11 +1019,13 @@ export function CalendarView({
   const [weatherDetail, setWeatherDetail] = useState<{
     day: Date
     anchor: { x: number; y: number }
+    tab?: WeatherExternalPanel
   } | null>(null)
+  const [weatherMenu, setWeatherMenu] = useState<ContextMenuState | null>(null)
 
   const openWeatherDetail = useCallback(
-    (day: Date, anchor: { x: number; y: number }) => {
-      setWeatherDetail({ day, anchor })
+    (day: Date, anchor: { x: number; y: number }, tab?: WeatherExternalPanel) => {
+      setWeatherDetail({ day, anchor, tab })
     },
     [],
   )
@@ -957,6 +1047,45 @@ export function CalendarView({
       openWeatherDetail(day, coords)
     },
     [openWeatherDetail],
+  )
+
+  // Right-click on an hourly weather block. Offer the native hourly grid
+  // and whichever external panel is configured, without making the plain
+  // click open a popover (that now toggles the inline expanded strip).
+  const onWeatherContextMenu = useCallback(
+    (day: Date, _hour: number, coords: { x: number; y: number }) => {
+      const items: ContextMenuState['items'] = []
+      if (weatherLocation) {
+        items.push({
+          label: 'Hourly grid',
+          onSelect: () => openWeatherDetail(day, coords, 'none'),
+        })
+      }
+      const externalReady =
+        weatherExternalPanel === 'yr'
+          ? parseYrPlaceId(weatherYrPlace) !== null
+          : weatherExternalPanel === 'custom'
+            ? !!weatherLocation || isStaticWeatherUrl(weatherCustomEmbedUrl)
+            : false
+      if (externalReady) {
+        items.push({
+          label:
+            weatherExternalPanel === 'yr'
+              ? 'Yr.no forecast'
+              : 'Custom weather panel',
+          onSelect: () => openWeatherDetail(day, coords, weatherExternalPanel),
+        })
+      }
+      if (items.length === 0) return
+      setWeatherMenu({ x: coords.x, y: coords.y, items })
+    },
+    [
+      weatherLocation,
+      weatherExternalPanel,
+      weatherYrPlace,
+      weatherCustomEmbedUrl,
+      openWeatherDetail,
+    ],
   )
 
   // Whether the toolbar weather button should appear. Off by default —
@@ -1965,6 +2094,64 @@ export function CalendarView({
       monthDays: [] as Date[],
     }
   }, [view, anchor])
+
+  // Day range the archive needs for the current view. Year view has no
+  // weather cells, so there's nothing to load or backfill.
+  const visibleArchiveRange = useMemo(() => {
+    if (view === 'year') return null
+    return { start: dayKey(rangeStart), end: dayKey(addDays(rangeEnd, -1)) }
+  }, [view, rangeStart, rangeEnd])
+
+  // Load stored history for the visible range whenever the range or the
+  // active archive scope changes.
+  useEffect(() => {
+    if (!weatherArchiveScope || !visibleArchiveRange) return
+    let cancelled = false
+    void loadWeatherArchive(
+      weatherArchiveScope,
+      visibleArchiveRange.start,
+      visibleArchiveRange.end,
+    )
+      .then((result) => {
+        if (cancelled) return
+        setArchivedDaily(result.daily)
+        setArchivedHourly(result.hourly)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [weatherArchiveScope, visibleArchiveRange])
+
+  // Backfill older visible days from the Open-Meteo archive API. Runs at
+  // most once per scope + range; the archive lags real time by a few
+  // days, so recent dates are left to the live forecast.
+  const archiveBackfillRef = useRef('')
+  useEffect(() => {
+    if (!weatherArchiveScope || !visibleArchiveRange) return
+    if (weatherArchiveScope.provider !== 'open-meteo') return
+    const endLimit = dayKey(
+      addDays(startOfDay(new Date()), -WEATHER_ARCHIVE_DELAY_DAYS),
+    )
+    const start = visibleArchiveRange.start
+    const end =
+      visibleArchiveRange.end < endLimit ? visibleArchiveRange.end : endLimit
+    if (start > end) return
+    const key = `${weatherArchiveScopeKey(weatherArchiveScope)}|${start}|${end}`
+    if (archiveBackfillRef.current === key) return
+    archiveBackfillRef.current = key
+    const ac = new AbortController()
+    void backfillWeatherArchive(weatherArchiveScope, start, end, ac.signal)
+      .then((result) => {
+        if (ac.signal.aborted) return
+        setArchivedDaily((prev) => mergeDaily(prev, result.daily))
+        setArchivedHourly((prev) => mergeHourly(prev, result.hourly))
+      })
+      .catch(() => {
+        if (archiveBackfillRef.current === key) archiveBackfillRef.current = ''
+      })
+    return () => ac.abort()
+  }, [weatherArchiveScope, visibleArchiveRange])
 
   // Per-day visible window + union range for the day/week/3day views. Each
   // day shows [startH, endH] (endH past 24 extends into the next day). The
@@ -3308,6 +3495,8 @@ export function CalendarView({
                 onSetWeatherBackground={setWeatherBackground}
                 weatherToolbarIcon={weatherToolbarIcon}
                 onSetWeatherToolbarIcon={setWeatherToolbarIcon}
+                weatherArchive={weatherArchive}
+                onSetWeatherArchive={setWeatherArchive}
                 weatherSyncing={weatherSyncing}
                 weatherFetchedAt={weatherLocation ? weatherFetchedAt : null}
                 weatherError={weatherLocation ? weatherError : null}
@@ -3410,6 +3599,7 @@ export function CalendarView({
             weatherUnits={weatherUnits}
             weatherBackground={weatherBackground}
             onOpenWeather={onOpenWeatherAtTime}
+            onWeatherContextMenu={onWeatherContextMenu}
           />
         )}
       </div>
@@ -3584,6 +3774,13 @@ export function CalendarView({
         />
       )}
 
+      {weatherMenu && (
+        <ContextMenu
+          menu={weatherMenu}
+          onClose={() => setWeatherMenu(null)}
+        />
+      )}
+
       {dupPick && (
         <DuplicatePickerPopover
           calendars={writableCalendars}
@@ -3619,18 +3816,19 @@ export function CalendarView({
 
       {weatherDetail && (
         <WeatherDetailPopover
-          // Remount per day so the active tab starts from the correct
-          // default (hourly when native data exists, external otherwise).
-          key={dayKey(weatherDetail.day)}
+          // Remount per day/tab so the active tab starts from the
+          // requested default (hourly grid vs external panel).
+          key={`${dayKey(weatherDetail.day)}-${weatherDetail.tab ?? 'default'}`}
           day={weatherDetail.day}
           daily={weatherByDay.get(dayKey(weatherDetail.day)) ?? null}
-          hourly={weatherHourly}
+          hourly={allHourly}
           units={weatherUnits}
           location={weatherLocation}
           externalPanel={weatherExternalPanel}
           yrPlace={weatherYrPlace}
           customEmbedUrl={weatherCustomEmbedUrl}
           anchor={weatherDetail.anchor}
+          initialTab={weatherDetail.tab}
           onClose={() => setWeatherDetail(null)}
         />
       )}
