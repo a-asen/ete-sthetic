@@ -1,19 +1,29 @@
 import type { CollectionInfo } from '../types'
+import {
+  DEFAULT_COLLECTION_FOLDER_PREFS,
+  type CollectionFolderPrefs,
+} from './collectionPreferences'
 
-// Virtual collection folders are derived from CollectionInfo.name using the
-// '::' delimiter. They are a pure sidebar rendering convention: there is no
-// parent collection, no server-side folder entity, and no change to the
-// stored VTODO/VEVENT/vCard data. Raw full names are preserved for all server
-// operations; only the displayed label is split into folder + leaf.
+// Virtual collection folders are derived from CollectionInfo.name using a
+// configurable delimiter (default '::'). They are a pure sidebar rendering
+// convention: there is no parent collection, no server-side folder entity,
+// and no change to the stored VTODO/VEVENT/vCard data. Raw full names are
+// preserved for all server operations; only the displayed label is split into
+// folder + leaf.
 //
 // Rules:
-// - Split on the FIRST '::' only; the leaf may contain further '::'.
-// - Both folder and leaf are trimmed for grouping/display. If either side is
-//   empty after trimming, the name is treated as an ordinary ungrouped collection.
+// - Split on the FIRST delimiter only; the leaf may contain further delimiters.
+// - Both folder and leaf are trimmed for grouping/display. If the folder side
+//   is empty after trimming, the name is treated as an ordinary ungrouped
+//   collection (this also covers leading-delimiter names like '::General').
+// - A trailing delimiter (empty leaf) is treated differently based on the
+//   user's preference: in 'main' mode it becomes a grouped child labelled
+//   'Main' under the folder; in 'legacy' mode it stays an ungrouped collection.
 // - Grouping is case-insensitive; the first encountered casing wins for the
-//   folder label.
-// - Children preserve their input order. A folder appears at its first child's
-//   position, with every child kept contiguous beneath it.
+//   folder label, independently of whether the first row is a Main leaf.
+// - Children preserve their input order: any synthetic 'Main' leaves (empty
+//   trailing delimiter) are pinned to the top of the folder in their input
+//   order, followed by all other leaves in their input order.
 // - One level only: there are no nested folders.
 
 export type FolderRow =
@@ -24,51 +34,117 @@ export interface ParsedFolderName {
   folder: string | null
   leaf: string
   isGrouped: boolean
+  isMainLeaf: boolean
 }
 
-const DELIMITER = '::'
+export const MAIN_LEAF_LABEL = 'Main'
 
-export function parseCollectionFolder(name: string): ParsedFolderName {
-  const idx = name.indexOf(DELIMITER)
+function getPrefs(
+  prefs?: Partial<CollectionFolderPrefs>,
+): CollectionFolderPrefs {
+  return {
+    delimiter: prefs?.delimiter ?? DEFAULT_COLLECTION_FOLDER_PREFS.delimiter,
+    emptyLeafMode:
+      prefs?.emptyLeafMode ?? DEFAULT_COLLECTION_FOLDER_PREFS.emptyLeafMode,
+  }
+}
+
+export function parseCollectionFolder(
+  name: string,
+  prefs?: Partial<CollectionFolderPrefs>,
+): ParsedFolderName {
+  const { delimiter, emptyLeafMode } = getPrefs(prefs)
+  const idx = name.indexOf(delimiter)
   if (idx === -1) {
-    return { folder: null, leaf: name, isGrouped: false }
+    return { folder: null, leaf: name, isGrouped: false, isMainLeaf: false }
   }
   const folder = name.slice(0, idx).trim()
-  const leaf = name.slice(idx + DELIMITER.length).trim()
-  if (!folder || !leaf) {
-    // Malformed split: treat the whole raw name as a standalone collection.
-    return { folder: null, leaf: name, isGrouped: false }
+  const rawLeaf = name.slice(idx + delimiter.length)
+  const leaf = rawLeaf.trim()
+
+  if (!folder) {
+    // Leading delimiter or empty folder side: treat the whole raw name as a
+    // standalone, ungrouped collection.
+    return { folder: null, leaf: name, isGrouped: false, isMainLeaf: false }
   }
-  return { folder, leaf, isGrouped: true }
+
+  if (leaf === '') {
+    if (emptyLeafMode === 'main') {
+      // Work:: becomes the synthetic 'Main' child of the Work folder.
+      return {
+        folder,
+        leaf: MAIN_LEAF_LABEL,
+        isGrouped: true,
+        isMainLeaf: true,
+      }
+    }
+    // Legacy mode: trailing delimiter is an ordinary ungrouped collection.
+    return { folder: null, leaf: name, isGrouped: false, isMainLeaf: false }
+  }
+
+  return { folder, leaf, isGrouped: true, isMainLeaf: false }
 }
 
-export function folderKey(name: string): string {
-  const parsed = parseCollectionFolder(name)
+export function folderKey(
+  name: string,
+  prefs?: Partial<CollectionFolderPrefs>,
+): string {
+  const parsed = parseCollectionFolder(name, prefs)
   if (!parsed.isGrouped || !parsed.folder) return ''
   return parsed.folder.toLowerCase()
 }
 
-export function collectionLeafName(name: string): string {
-  return parseCollectionFolder(name).leaf
+export function collectionLeafName(
+  name: string,
+  prefs?: Partial<CollectionFolderPrefs>,
+): string {
+  return parseCollectionFolder(name, prefs).leaf
+}
+
+export function isMainLeafName(
+  name: string,
+  prefs?: Partial<CollectionFolderPrefs>,
+): boolean {
+  return parseCollectionFolder(name, prefs).isMainLeaf
+}
+
+interface Group {
+  label: string
+  // Synthetic Main leaves (empty trailing delimiter) in input order.
+  mains: CollectionInfo[]
+  // Non-Main leaves in input order.
+  others: CollectionInfo[]
 }
 
 export function buildFolderRows(
   collections: CollectionInfo[] | null | undefined,
   collapsed: Set<string>,
   forceExpanded = false,
+  prefs?: Partial<CollectionFolderPrefs>,
 ): FolderRow[] {
   if (!collections || collections.length === 0) return []
 
-  // First pass: collect groups preserving first-seen order.
-  const groups = new Map<string, CollectionInfo[]>()
+  // First pass: collect groups preserving first-seen order and first-seen
+  // folder casing. Main leaves are collected separately so they can be pinned
+  // to the top while keeping their input order relative to each other.
+  const groups = new Map<string, Group>()
 
   for (const c of collections) {
-    const key = folderKey(c.name)
-    if (!key) continue
-    if (!groups.has(key)) {
-      groups.set(key, [])
+    const parsed = parseCollectionFolder(c.name, prefs)
+    if (!parsed.isGrouped || !parsed.folder) continue
+    const key = parsed.folder.toLowerCase()
+    const isMain = parsed.isMainLeaf
+    const existing = groups.get(key)
+    if (!existing) {
+      groups.set(key, {
+        label: parsed.folder,
+        mains: isMain ? [c] : [],
+        others: isMain ? [] : [c],
+      })
+    } else {
+      if (isMain) existing.mains.push(c)
+      else existing.others.push(c)
     }
-    groups.get(key)!.push(c)
   }
 
   // Second pass: build a top-level sequence of either an ungrouped collection
@@ -78,17 +154,16 @@ export function buildFolderRows(
   const rows: FolderRow[] = []
 
   for (const c of collections) {
-    const key = folderKey(c.name)
+    const key = folderKey(c.name, prefs)
     if (!key) {
       rows.push({ type: 'collection', collection: c })
       continue
     }
     if (emittedGroups.has(key)) continue
     emittedGroups.add(key)
-    const children = groups.get(key)!
-    const label =
-      parseCollectionFolder(children[0].name).folder || key || '(folder)'
-    rows.push({ type: 'folder', key, label, children })
+    const group = groups.get(key)!
+    const children = [...group.mains, ...group.others]
+    rows.push({ type: 'folder', key, label: group.label, children })
     for (const child of children) {
       if (forceExpanded || !collapsed.has(key)) {
         rows.push({ type: 'collection', collection: child, isChild: true })

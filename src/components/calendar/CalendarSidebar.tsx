@@ -7,6 +7,7 @@ import {
   toggleCollapsed,
   writeCollapsedSet,
 } from '../../services/collectionFolders'
+import { useCollectionPreferences } from '../../hooks/useCollectionPreferences'
 import { ContextMenu, type ContextMenuState } from '../ContextMenu'
 import { AppIcon } from '../AppIcon'
 import { formatSyncAge } from '../../services/syncStatus'
@@ -178,6 +179,14 @@ export function CalendarSidebar({
   // typing, only matching rows render. Case-insensitive substring.
   const [filter, setFilter] = useState('')
 
+  // Shared collection-folder preferences (delimiter + empty-leaf mode) so
+  // all three modules update live when the user changes them in Settings.
+  const { delimiter, emptyLeafMode } = useCollectionPreferences()
+  const collectionPrefs = useMemo(
+    () => ({ delimiter, emptyLeafMode }),
+    [delimiter, emptyLeafMode],
+  )
+
   // Virtual collection folders derived from '::' in calendar names. Pure UI;
   // all calendar operations (toggle, lock, default, rename, delete) still use
   // the real UID and raw full name.
@@ -194,14 +203,17 @@ export function CalendarSidebar({
   const filteredCalendars = useMemo(() => {
     if (!calendars) return null
     const term = filter.trim().toLowerCase()
-    return term
-      ? calendars.filter((c) => c.name.toLowerCase().includes(term))
-      : calendars
-  }, [calendars, filter])
+    if (!term) return calendars
+    return calendars.filter((c) => {
+      const raw = c.name.toLowerCase()
+      const leaf = collectionLeafName(c.name, collectionPrefs).toLowerCase()
+      return raw.includes(term) || leaf.includes(term)
+    })
+  }, [calendars, filter, collectionPrefs])
   const forceExpanded = filter.trim().length > 0
   const calendarRows = useMemo(
-    () => buildFolderRows(filteredCalendars, collapsedFolders, forceExpanded),
-    [filteredCalendars, collapsedFolders, forceExpanded],
+    () => buildFolderRows(filteredCalendars, collapsedFolders, forceExpanded, collectionPrefs),
+    [filteredCalendars, collapsedFolders, forceExpanded, collectionPrefs],
   )
 
   // Tick so the "Synced … ago" label stays current without a sync.
@@ -620,7 +632,7 @@ export function CalendarSidebar({
                   <AppIcon name="trash" className="h-3.5 w-3.5" />
                 </span>
                 <span className="min-w-0 flex-1 truncate line-through">
-                  {collectionLeafName(c.name) || '(untitled)'}
+                  {collectionLeafName(c.name, collectionPrefs) || '(untitled)'}
                 </span>
                 <span className="shrink-0 text-[10px] uppercase tracking-wider">
                   deleted
@@ -718,7 +730,7 @@ export function CalendarSidebar({
                           : 'text-text-faint'
                     }`}
                   >
-                    {collectionLeafName(c.name)}
+                    {collectionLeafName(c.name, collectionPrefs)}
                   </span>
                 )}
               </div>

@@ -98,24 +98,34 @@ lives in [`services/rrule.ts`](/architecture/services). Use the
 
 ## Virtual folders
 
-List names that contain `::` are rendered as virtual folders in the sidebar.
-`Work::General`, `Work::MW_sleep_eeg`, and `Work::itep` all appear under one
-collapsible **Work** folder, while a plain list named `Work` stays at the top
-level. The folder is purely visual: there is no `Work` collection on the
-server, no parent/child collection mapping, and no migration. Every operation
-— sync, move, delete, rename — still uses the collection's real UID and raw
-full name. Only the sidebar label becomes the leaf after the first `::`.
+List names that contain the configured delimiter (default `::`) are rendered as
+virtual folders in the sidebar. `Work::General`, `Work::MW_sleep_eeg`, and
+`Work::itep` all appear under one collapsible **Work** folder, while a plain
+list named `Work` stays at the top level. The folder is purely visual: there is
+no `Work` collection on the server, no parent/child collection mapping, and no
+migration. Every operation — sync, move, delete, rename — still uses the
+collection's real UID and raw full name. Only the sidebar label becomes the leaf
+after the first delimiter.
+
+By default a trailing delimiter such as `Work::` becomes the **Main**
+collection inside the **Work** folder, with subcollections listed beneath it.
+Settings → Collections has a toggle that restores the legacy behaviour, where a
+trailing delimiter stays an ordinary top-level list. The delimiter itself is
+also configurable (for example `_`).
 
 - Grouping is case-insensitive and one level only; `Work::A` and `work::B`
   share a folder, and `Work::Sub::Leaf` puts `Sub::Leaf` under `Work`.
-- Names like `Work::` or `::General` (empty folder or leaf after trimming) are
-  treated as ordinary ungrouped lists rather than hidden.
+- Names like `::General` (empty folder side before the delimiter) are treated
+  as ordinary ungrouped lists.
+- In **Main** mode, `Work::` is grouped as the first child under the **Work**
+  folder, labelled **Main**. In **Legacy** mode it stays a standalone list.
 - Folder rows can be expanded and collapsed; the state is saved per module in
   `localStorage` and defaults to expanded.
 - In the compact sidebar (narrow width), folders are flattened so the strip
   stays readable.
 
-The helper lives in [`services/collectionFolders.ts`](/architecture/services).
+The helper lives in [`services/collectionFolders.ts`](/architecture/services),
+driven by the shared preferences in `services/collectionPreferences.ts`.
 
 ## Related
 
