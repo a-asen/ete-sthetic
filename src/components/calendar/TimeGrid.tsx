@@ -1337,6 +1337,14 @@ export function TimeGrid({
                     <span className="h-px flex-1 bg-danger" />
                   </div>
                 )}
+                {/* Events live in an inner box that starts after the
+                    weather gutter. Percentages then describe the usable
+                    width, so side-by-side clusters fill it instead of
+                    each subtracting the gutter again. */}
+                <div
+                  className="pointer-events-none absolute inset-y-0 right-0"
+                  style={{ left: `${weatherGutterPx}px` }}
+                >
                 {placed.map(({ item, topPx, heightPx, col, cols, span }) => {
                   const ev = item.event
                   // An event "borrowed" from the next day into this column's
@@ -1420,7 +1428,7 @@ export function TimeGrid({
                         (ev.location ? ` · ${ev.location}` : '') +
                         (borrowed ? ' · next day' : '')
                       }
-                      className={`absolute overflow-hidden rounded-sm border-l-[3px] border-b px-1 py-0.5 text-xs hover:brightness-125 ${
+                      className={`pointer-events-auto absolute overflow-hidden rounded-sm border-l-[3px] border-b px-1 py-0.5 text-xs hover:brightness-125 ${
                         isMoveSource
                           ? 'cursor-grabbing opacity-30'
                           : borrowed
@@ -1430,13 +1438,9 @@ export function TimeGrid({
                       style={{
                         top: `${topPx}px`,
                         height: `${heightPx}px`,
-                        left: `calc(${(col / cols) * 100}% + ${
-                          2 + weatherGutterPx
-                        }px)`,
+                        left: `calc(${(col / cols) * 100}% + 2px)`,
                         width: `calc(${(span / cols) * 100}% - ${
-                          4 +
-                          weatherGutterPx +
-                          (col + span === cols ? EVENT_RIGHT_GUTTER_PX : 0)
+                          col + span === cols ? 4 + EVENT_RIGHT_GUTTER_PX : 4
                         }px)`,
                         // Calendar colour carried by the whole block: a
                         // tinted fill + left/bottom edges. Calendars
@@ -1507,11 +1511,10 @@ export function TimeGrid({
                       : drag.item.event.summary || '(no title)'
                   return (
                     <div
-                      className="pointer-events-none absolute right-0.5 z-20 flex flex-col overflow-hidden rounded-sm border-2 border-accent bg-accent/25 px-1 py-0.5 text-xs text-text shadow-lg ring-1 ring-accent"
+                      className="pointer-events-none absolute inset-x-0.5 z-20 flex flex-col overflow-hidden rounded-sm border-2 border-accent bg-accent/25 px-1 py-0.5 text-xs text-text shadow-lg ring-1 ring-accent"
                       style={{
                         top: `${(a / 60) * hourPx}px`,
                         height: `${((b - a) / 60) * hourPx}px`,
-                        left: `${weatherGutterPx + 2}px`,
                       }}
                     >
                       <span className="truncate font-medium">{label}</span>
@@ -1521,6 +1524,7 @@ export function TimeGrid({
                     </div>
                   )
                 })()}
+                </div>
               </div>
             )
           })}
