@@ -426,6 +426,8 @@ export function CalendarView({
     setWeatherCustomEmbedUrl,
     weatherBackground,
     setWeatherBackground,
+    weatherToolbarIcon,
+    setWeatherToolbarIcon,
     calMainZoom,
     adjustCalMainZoom,
     calSidebarZoom,
@@ -957,17 +959,24 @@ export function CalendarView({
     [openWeatherDetail],
   )
 
-  // Whether the toolbar weather button should appear. Show it whenever a
-  // native source is configured OR a valid external panel is set, so the
-  // external-only workflow still has a quick entry point.
+  // Whether the toolbar weather button should appear. Off by default —
+  // the forecast already lives in the calendar grid — and only shown when
+  // the user opts in and a native source or valid external panel exists.
   const weatherButtonVisible = useMemo(() => {
+    if (!weatherToolbarIcon) return false
     if (weatherLocation) return true
     if (weatherExternalPanel === 'yr')
       return parseYrPlaceId(weatherYrPlace) !== null
     if (weatherExternalPanel === 'custom')
       return isStaticWeatherUrl(weatherCustomEmbedUrl)
     return false
-  }, [weatherLocation, weatherExternalPanel, weatherYrPlace, weatherCustomEmbedUrl])
+  }, [
+    weatherToolbarIcon,
+    weatherLocation,
+    weatherExternalPanel,
+    weatherYrPlace,
+    weatherCustomEmbedUrl,
+  ])
 
   // Per-calendar in-flight sync set (drives the row spinners). The
   // existing loadingCount is a coarse total — we want per-row feedback.
@@ -3220,7 +3229,7 @@ export function CalendarView({
             >
               <AppIcon
                 name={dayWindowOn ? 'moon' : 'sun'}
-                className="h-4.5 w-4.5"
+                className="h-5 w-5"
               />
             </button>
           )}
@@ -3237,11 +3246,11 @@ export function CalendarView({
               }}
               aria-label="Weather details"
               title="Weather details"
-              className="flex h-7 w-7 items-center justify-center rounded-md border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text"
+              className="flex h-9 w-9 items-center justify-center rounded-md border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text"
             >
               <svg
                 viewBox="0 0 16 16"
-                className="h-3.5 w-3.5"
+                className="h-5 w-5"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.5"
@@ -3264,7 +3273,7 @@ export function CalendarView({
               title="Calendar settings (zoom, week numbers, overlay)"
               className="flex h-9 w-9 items-center justify-center rounded-md border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text"
             >
-              <AppIcon name="sliders" className="h-4.5 w-4.5" />
+              <AppIcon name="sliders" className="h-5 w-5" />
             </button>
             {settingsOpen && (
               <CalendarSettingsPopover
@@ -3297,6 +3306,8 @@ export function CalendarView({
                 onSetWeatherCustomEmbedUrl={setWeatherCustomEmbedUrl}
                 weatherBackground={weatherBackground}
                 onSetWeatherBackground={setWeatherBackground}
+                weatherToolbarIcon={weatherToolbarIcon}
+                onSetWeatherToolbarIcon={setWeatherToolbarIcon}
                 weatherSyncing={weatherSyncing}
                 weatherFetchedAt={weatherLocation ? weatherFetchedAt : null}
                 weatherError={weatherLocation ? weatherError : null}

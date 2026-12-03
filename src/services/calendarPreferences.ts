@@ -19,6 +19,8 @@ import {
   writeWeatherCustomEmbedUrl,
   readWeatherBackground,
   writeWeatherBackground,
+  readWeatherToolbarIcon,
+  writeWeatherToolbarIcon,
   LOCATION_KEY as WEATHER_LOCATION_KEY,
   UNITS_KEY as WEATHER_UNITS_KEY,
   REFRESH_KEY as WEATHER_REFRESH_KEY,
@@ -29,6 +31,7 @@ import {
   YR_PLACE_KEY as WEATHER_YR_PLACE_KEY,
   CUSTOM_EMBED_URL_KEY as WEATHER_CUSTOM_EMBED_URL_KEY,
   BACKGROUND_KEY as WEATHER_BACKGROUND_KEY,
+  TOOLBAR_ICON_KEY as WEATHER_TOOLBAR_ICON_KEY,
   type WeatherLocation,
   type WeatherUnits,
   type WeatherProvider,
@@ -89,6 +92,7 @@ const ALL_KEYS = new Set([
   WEATHER_YR_PLACE_KEY,
   WEATHER_CUSTOM_EMBED_URL_KEY,
   WEATHER_BACKGROUND_KEY,
+  WEATHER_TOOLBAR_ICON_KEY,
 ])
 
 // 30 = 06:00 the next morning — the furthest the day-end may extend.
@@ -456,4 +460,13 @@ export function readWeatherBackgroundPref(): boolean {
 export function writeWeatherBackgroundPref(v: boolean): void {
   writeWeatherBackground(v)
   dispatch(WEATHER_BACKGROUND_KEY)
+}
+
+export function readWeatherToolbarIconPref(): boolean {
+  return readWeatherToolbarIcon()
+}
+
+export function writeWeatherToolbarIconPref(v: boolean): void {
+  writeWeatherToolbarIcon(v)
+  dispatch(WEATHER_TOOLBAR_ICON_KEY)
 }

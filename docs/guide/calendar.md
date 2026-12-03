@@ -194,13 +194,15 @@ collection:
   - **Click for details** — clicking a month-cell weather label, a
     weather-strip chip, or an hourly icon in a day/week column opens a
     `WeatherDetailPopover` with that day's hourly breakdown plus the configured
-    external panel. A compact **Weather** toolbar
-    button (visible whenever a native location or valid external panel is
-    configured) opens the same popover for the selected day. The
-    popover tracks live theme changes so the Yr iframe stays in the correct
-    light/dark mode while open. When both native data and an external panel
-    are configured, the popover shows two tabs; if only an external panel is
-    configured, it opens directly on that panel.
+    external panel. The popover tracks live theme changes so the Yr iframe
+    stays in the correct light/dark mode while open. When both native data and
+    an external panel are configured, the popover shows two tabs; if only an
+    external panel is configured, it opens directly on that panel.
+  - **Weather icon in top bar** — off by default. When enabled, adds a
+    compact toolbar button (visible whenever a native location or valid
+    external panel is configured) that opens the weather details popover for
+    the selected day. The forecast is already visible in the calendar, so the
+    extra button is opt-in.
 
 ## Related
 

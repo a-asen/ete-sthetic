@@ -54,6 +54,8 @@ export function CalendarSettings() {
     setWeatherCustomEmbedUrl,
     weatherBackground,
     setWeatherBackground,
+    weatherToolbarIcon,
+    setWeatherToolbarIcon,
     calMainZoom,
     adjustCalMainZoom,
     calSidebarZoom,
@@ -207,6 +209,8 @@ export function CalendarSettings() {
           onSetCustomEmbedUrl={setWeatherCustomEmbedUrl}
           background={weatherBackground}
           onSetBackground={setWeatherBackground}
+          toolbarIcon={weatherToolbarIcon}
+          onSetToolbarIcon={setWeatherToolbarIcon}
         />
       </SettingsSection>
 

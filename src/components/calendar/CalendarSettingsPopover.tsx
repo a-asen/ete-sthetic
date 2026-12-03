@@ -89,6 +89,8 @@ interface Props {
   onSetWeatherCustomEmbedUrl?: (v: string) => void
   weatherBackground?: boolean
   onSetWeatherBackground?: (v: boolean) => void
+  weatherToolbarIcon?: boolean
+  onSetWeatherToolbarIcon?: (v: boolean) => void
   weatherSyncing: boolean
   weatherFetchedAt: number | null
   weatherError: string | null
@@ -154,6 +156,8 @@ export function CalendarSettingsPopover({
   onSetWeatherCustomEmbedUrl,
   weatherBackground = false,
   onSetWeatherBackground,
+  weatherToolbarIcon = false,
+  onSetWeatherToolbarIcon,
   weatherSyncing,
   weatherFetchedAt,
   weatherError,
@@ -302,6 +306,8 @@ export function CalendarSettingsPopover({
       onSetCustomEmbedUrl={onSetWeatherCustomEmbedUrl}
       background={weatherBackground}
       onSetBackground={onSetWeatherBackground}
+      toolbarIcon={weatherToolbarIcon}
+      onSetToolbarIcon={onSetWeatherToolbarIcon}
       syncing={weatherSyncing}
       fetchedAt={weatherFetchedAt}
       error={weatherError}
@@ -608,6 +614,8 @@ export function WeatherSection({
   onSetCustomEmbedUrl,
   background = false,
   onSetBackground,
+  toolbarIcon = false,
+  onSetToolbarIcon,
   syncing = false,
   fetchedAt = null,
   error = null,
@@ -633,6 +641,8 @@ export function WeatherSection({
   onSetCustomEmbedUrl?: (v: string) => void
   background?: boolean
   onSetBackground?: (v: boolean) => void
+  toolbarIcon?: boolean
+  onSetToolbarIcon?: (v: boolean) => void
   syncing?: boolean
   fetchedAt?: number | null
   error?: string | null
@@ -1044,6 +1054,20 @@ export function WeatherSection({
           Shows an icon and temperature beside each hour in day and week views,
           and applies subtle condition tints to the grid cells. Uses the native
           forecast.
+        </p>
+      </div>
+      <div className="space-y-1 pt-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm text-text-muted">Weather icon in top bar</span>
+          <Toggle
+            on={toolbarIcon}
+            onClick={() => onSetToolbarIcon?.(!toolbarIcon)}
+            label="Show the weather details button in the calendar toolbar"
+          />
+        </div>
+        <p className="text-xs text-text-faint">
+          Adds a button that opens the weather detail popover. Off by default
+          because the forecast is already visible in the calendar.
         </p>
       </div>
       {onRefresh && error && (

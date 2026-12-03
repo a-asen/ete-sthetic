@@ -20,6 +20,7 @@ export const EXTERNAL_PANEL_KEY = 'ete-sthetic.cal.weather.externalPanel'
 export const YR_PLACE_KEY = 'ete-sthetic.cal.weather.yrPlace'
 export const CUSTOM_EMBED_URL_KEY = 'ete-sthetic.cal.weather.customEmbedUrl'
 export const BACKGROUND_KEY = 'ete-sthetic.cal.weather.background'
+export const TOOLBAR_ICON_KEY = 'ete-sthetic.cal.weather.toolbarIcon'
 const CACHE_KEY = 'ete-sthetic.cal.weather.cache'
 // Bump when the hourly payload gains fields the UI now relies on, so a
 // cached forecast without them is refreshed instead of rendering blanks.
@@ -309,6 +310,25 @@ export function readWeatherBackground(): boolean {
 export function writeWeatherBackground(v: boolean): void {
   try {
     localStorage.setItem(BACKGROUND_KEY, v ? '1' : '0')
+  } catch {
+    // Non-fatal.
+  }
+}
+
+// Optional shortcut to the weather detail popover in the calendar
+// toolbar. Off by default: the forecast already lives in the grid, so
+// the extra button is opt-in.
+export function readWeatherToolbarIcon(): boolean {
+  try {
+    return localStorage.getItem(TOOLBAR_ICON_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function writeWeatherToolbarIcon(v: boolean): void {
+  try {
+    localStorage.setItem(TOOLBAR_ICON_KEY, v ? '1' : '0')
   } catch {
     // Non-fatal.
   }
