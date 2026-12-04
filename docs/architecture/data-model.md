@@ -82,8 +82,11 @@ identity for React keys, while edit/delete still act on the shared base
 `org`, `title`, typed `emails`/`phones`/`urls` (`VCardField`),
 `messaging` (IMPP / X-SOCIALPROFILE), structured `addresses` (`VCardAddress`),
 `birthday`, `anniversary`, `nickname`, `related`, `note`, `categories`,
-`photos` (verbatim `data:`/URL, first = primary avatar), and normalised
-`kind` (so group cards can be hidden).
+`photos` (verbatim `data:`/URL, first = primary avatar), `photoSources`
+(optional uncropped ~1024px source per photo, index-aligned, stored as
+`X-ETE-PHOTO-SOURCE`), `photoCrops` (normalised crop rectangle per photo,
+stored as `X-ETE-PHOTO-CROP` so re-cropping restores the saved framing), and
+normalised `kind` (so group cards can be hidden).
 
 Everything the parser doesn't model round-trips through `raw`. `ContactItem`
 adds `mtime` (item last-modified, ms epoch) for the "recently modified" sort.

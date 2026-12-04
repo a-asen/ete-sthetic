@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import type { VCard, VCardAddress, VCardField } from '../../types'
+import type {
+  VCard,
+  VCardAddress,
+  VCardField,
+  VCardPhotoCrop,
+} from '../../types'
+import { AppIcon } from '../AppIcon'
 import { ConfirmModal } from '../ConfirmModal'
 import { PhotoCropModal } from './PhotoCropModal'
 import { addCustomService, allServices } from '../../services/social'
@@ -45,6 +51,8 @@ function cloneCard(c: VCard): VCard {
     related: c.related.map((r) => ({ ...r })),
     categories: [...c.categories],
     photos: [...(c.photos ?? [])],
+    photoSources: [...(c.photoSources ?? [])],
+    photoCrops: (c.photoCrops ?? []).map((p) => ({ ...p })),
   }
 }
 
@@ -322,9 +330,14 @@ export function ContactEditor({
     '',
     ...allServices().map((s) => s.id),
   ])
-  // Photo editor state — the data URL the user picked, held until the
-  // crop modal commits or cancels. Null = modal closed.
-  const [pendingPhotoSrc, setPendingPhotoSrc] = useState<string | null>(null)
+  // Photo editor state — the image to crop, plus the index being edited
+  // (undefined for a new photo). Null = modal closed.
+  const [pendingPhoto, setPendingPhoto] = useState<{
+    imageUrl: string
+    sourceUrl?: string
+    initialCrop?: VCardPhotoCrop
+    index?: number
+  } | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   // Discard-confirm guard. `initialJson` is the draft serialized at mount;
   // diffing the live draft against it tells us whether the user changed
@@ -380,22 +393,93 @@ export function ContactEditor({
   )
   const noteUndo = useUndoableValue(draft.note, (v) => set('note', v))
   // Photo list edits (functional updates so quick successive clicks don't
-  // race on a stale draft). First entry = the primary/avatar.
-  const addPhoto = (dataUrl: string) =>
-    setDraft((d) => ({ ...d, photos: [...d.photos, dataUrl] }))
+  // race on a stale draft). First entry = the primary/avatar. Source
+  // images stay index-aligned with `photos`.
+  const alignedSources = (d: VCard): string[] => {
+    const sources = [...(d.photoSources ?? [])]
+    while (sources.length < d.photos.length) sources.push('')
+    return sources
+  }
+  const alignedCrops = (d: VCard): VCardPhotoCrop[] => {
+    const crops = [...(d.photoCrops ?? [])]
+    while (crops.length < d.photos.length) {
+      crops.push({ x: 0, y: 0, w: 1, h: 1 })
+    }
+    return crops
+  }
+  const addPhoto = (
+    avatar: string,
+    source: string,
+    crop: VCardPhotoCrop,
+  ) =>
+    setDraft((d) => {
+      const sources = alignedSources(d)
+      const crops = alignedCrops(d)
+      // Don't store a second copy when the source is already the avatar
+      // (e.g. re-cropping a legacy photo that has no separate source).
+      sources.push(source === avatar ? '' : source)
+      crops.push(crop)
+      return {
+        ...d,
+        photos: [...d.photos, avatar],
+        photoSources: sources,
+        photoCrops: crops,
+      }
+    })
+  const replacePhoto = (
+    index: number,
+    avatar: string,
+    source: string,
+    crop: VCardPhotoCrop,
+  ) =>
+    setDraft((d) => {
+      if (index < 0 || index >= d.photos.length) return d
+      const photos = [...d.photos]
+      const sources = alignedSources(d)
+      const crops = alignedCrops(d)
+      photos[index] = avatar
+      sources[index] = source === avatar ? '' : source
+      crops[index] = crop
+      return { ...d, photos, photoSources: sources, photoCrops: crops }
+    })
   const removePhoto = (index: number) =>
-    setDraft((d) => ({
-      ...d,
-      photos: d.photos.filter((_, i) => i !== index),
-    }))
+    setDraft((d) => {
+      const sources = alignedSources(d)
+      const crops = alignedCrops(d)
+      sources.splice(index, 1)
+      crops.splice(index, 1)
+      return {
+        ...d,
+        photos: d.photos.filter((_, i) => i !== index),
+        photoSources: sources,
+        photoCrops: crops,
+      }
+    })
   const makePrimaryPhoto = (index: number) =>
     setDraft((d) => {
       if (index <= 0 || index >= d.photos.length) return d
       const photos = [...d.photos]
+      const sources = alignedSources(d)
+      const crops = alignedCrops(d)
       const [pick] = photos.splice(index, 1)
+      const [pickSource] = sources.splice(index, 1)
+      const [pickCrop] = crops.splice(index, 1)
       photos.unshift(pick)
-      return { ...d, photos }
+      sources.unshift(pickSource)
+      crops.unshift(pickCrop)
+      return { ...d, photos, photoSources: sources, photoCrops: crops }
     })
+  const editPhoto = (index: number) => {
+    const avatar = draft.photos[index]
+    if (!avatar) return
+    const source = draft.photoSources?.[index] || avatar
+    setPendingPhoto({
+      imageUrl: source,
+      sourceUrl: source,
+      initialCrop: draft.photoCrops?.[index],
+      index,
+    })
+  }
 
   function handleSave() {
     const categories = draft.categories
@@ -472,7 +556,7 @@ export function ContactEditor({
   // the photo-crop modal — is up, since that owns the keyboard then.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (confirmCancel || pendingPhotoSrc) return
+      if (confirmCancel || pendingPhoto) return
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
         if (saving) return
         e.preventDefault()
@@ -486,7 +570,7 @@ export function ContactEditor({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [saving, pendingPhotoSrc, confirmCancel])
+  }, [saving, pendingPhoto, confirmCancel])
 
   return (
     <>
@@ -501,6 +585,7 @@ export function ContactEditor({
         <PhotoField
           photos={draft.photos}
           onPick={() => fileInputRef.current?.click()}
+          onEdit={editPhoto}
           onRemove={removePhoto}
           onMakePrimary={makePrimaryPhoto}
         />
@@ -515,20 +600,28 @@ export function ContactEditor({
             const reader = new FileReader()
             reader.onload = () => {
               const result = reader.result
-              if (typeof result === 'string') setPendingPhotoSrc(result)
+              if (typeof result === 'string') {
+                setPendingPhoto({ imageUrl: result })
+              }
             }
             reader.readAsDataURL(file)
             // Reset so picking the same file twice re-fires `onChange`.
             e.target.value = ''
           }}
         />
-        {pendingPhotoSrc && (
+        {pendingPhoto && (
           <PhotoCropModal
-            imageUrl={pendingPhotoSrc}
-            onCancel={() => setPendingPhotoSrc(null)}
-            onConfirm={(dataUrl) => {
-              addPhoto(dataUrl)
-              setPendingPhotoSrc(null)
+            imageUrl={pendingPhoto.imageUrl}
+            sourceUrl={pendingPhoto.sourceUrl}
+            initialCrop={pendingPhoto.initialCrop}
+            onCancel={() => setPendingPhoto(null)}
+            onConfirm={({ avatar, source, crop }) => {
+              if (pendingPhoto.index === undefined) {
+                addPhoto(avatar, source, crop)
+              } else {
+                replacePhoto(pendingPhoto.index, avatar, source, crop)
+              }
+              setPendingPhoto(null)
             }}
           />
         )}
@@ -953,11 +1046,13 @@ function CustomServiceAdder({
 function PhotoField({
   photos,
   onPick,
+  onEdit,
   onRemove,
   onMakePrimary,
 }: {
   photos: string[]
   onPick: () => void
+  onEdit: (index: number) => void
   onRemove: (index: number) => void
   onMakePrimary: (index: number) => void
 }) {
@@ -984,6 +1079,15 @@ function PhotoField({
                 Primary
               </span>
             )}
+            <button
+              type="button"
+              onClick={() => onEdit(i)}
+              aria-label="Edit photo crop"
+              title="Edit crop"
+              className="absolute -left-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full border border-border bg-surface text-text-faint opacity-0 transition-opacity hover:text-text group-hover:opacity-100 focus:opacity-100"
+            >
+              <AppIcon name="pencil" className="h-2.5 w-2.5" />
+            </button>
             <button
               type="button"
               onClick={() => onRemove(i)}
@@ -1014,9 +1118,10 @@ function PhotoField({
       >
         + Add {photos.length ? 'another photo' : 'photo'}
       </button>
-      {photos.length > 1 && (
+      {photos.length > 0 && (
         <p className="mt-1 text-[10px] text-text-faint">
-          Click a photo to make it the primary (used as the avatar).
+          Use the pencil to re-crop a photo; with several photos, click one to
+          make it the primary avatar.
         </p>
       )}
     </div>

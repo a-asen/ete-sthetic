@@ -50,6 +50,8 @@ const MODELED = new Set([
   'NOTE',
   'CATEGORIES',
   'PHOTO',
+  'X-ETE-PHOTO-SOURCE',
+  'X-ETE-PHOTO-CROP',
   'REV',
 ])
 
@@ -263,6 +265,8 @@ export function emptyVCard(): VCard {
     note: '',
     categories: [],
     photos: [],
+    photoSources: [],
+    photoCrops: [],
     raw: '',
   }
 }
@@ -294,6 +298,9 @@ export function parseVCard(raw: string): VCard | null {
   const card = emptyVCard()
   card.raw = raw
   let sawUid = false
+  // Index of the most recent PHOTO line, so the custom source property
+  // that follows it can be aligned even when duplicate photos are skipped.
+  let lastPhotoIndex = -1
 
   for (const line of body) {
     switch (line.name) {
@@ -418,7 +425,46 @@ export function parseVCard(raw: string): VCard | null {
         // Collect every PHOTO (vCard allows repeats); the first becomes
         // the primary/avatar. De-dupe identical sources.
         const src = photoSrc(line)
-        if (src && !card.photos.includes(src)) card.photos.push(src)
+        if (src) {
+          const existing = card.photos.indexOf(src)
+          if (existing === -1) {
+            card.photos.push(src)
+            lastPhotoIndex = card.photos.length - 1
+          } else {
+            lastPhotoIndex = existing
+          }
+        }
+        break
+      }
+      case 'X-ETE-PHOTO-SOURCE': {
+        // Uncropped source image for the preceding PHOTO, so the avatar
+        // can be re-cropped later. Only our app writes this property.
+        if (lastPhotoIndex < 0) break
+        const src = photoSrc(line)
+        if (!src) break
+        if (!card.photoSources) card.photoSources = []
+        card.photoSources[lastPhotoIndex] = src
+        break
+      }
+      case 'X-ETE-PHOTO-CROP': {
+        // Normalised x,y,w,h crop rectangle for the preceding PHOTO.
+        if (lastPhotoIndex < 0) break
+        const parts = line.value.split(',').map(Number)
+        if (
+          parts.length !== 4 ||
+          parts.some((n) => !Number.isFinite(n)) ||
+          parts[2] <= 0 ||
+          parts[3] <= 0
+        ) {
+          break
+        }
+        if (!card.photoCrops) card.photoCrops = []
+        card.photoCrops[lastPhotoIndex] = {
+          x: parts[0],
+          y: parts[1],
+          w: parts[2],
+          h: parts[3],
+        }
         break
       }
       // Group detection only — read from both the vCard 4.0 KIND and
@@ -543,8 +589,22 @@ export function serializeVCard(card: VCard, preserveFrom?: string): string {
   // straight — modern clients accept this on both vCard 3.0 and 4.0, and
   // repeating PHOTO is valid per RFC 6350. The first is the primary. Each
   // line gets folded at the standard 75-char boundary by `foldLine` below.
-  for (const p of card.photos ?? []) {
-    if (p) out.push(`PHOTO:${p}`)
+  const photoSources = card.photoSources ?? []
+  const photoCrops = card.photoCrops ?? []
+  for (let i = 0; i < (card.photos ?? []).length; i++) {
+    const p = card.photos[i]
+    if (!p) continue
+    out.push(`PHOTO:${p}`)
+    const source = photoSources[i]
+    if (source) out.push(`X-ETE-PHOTO-SOURCE:${source}`)
+    const crop = photoCrops[i]
+    if (crop) {
+      out.push(
+        `X-ETE-PHOTO-CROP:${[crop.x, crop.y, crop.w, crop.h]
+          .map((n) => n.toFixed(5))
+          .join(',')}`,
+      )
+    }
   }
 
   // Carry every property we don't model across untouched.

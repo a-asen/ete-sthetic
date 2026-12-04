@@ -225,6 +225,15 @@ export interface VCardAddress {
   country: string
 }
 
+// Normalised crop rectangle within a photo's source image (fractions of
+// width/height). Used to restore the current framing when re-cropping.
+export interface VCardPhotoCrop {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
 export interface VCard {
   // vCard UID property (distinct from the Etebase item uid). Synthesised
   // if the source card omits it.
@@ -265,6 +274,15 @@ export interface VCard {
   // primary — rendered as the avatar; the rest are alternates the user can
   // promote in the editor. Serialized as repeating vCard PHOTO properties.
   photos: string[]
+  // Optional uncropped source image for each photo, aligned by index
+  // (same order as `photos`; '' when unknown). Stored as a custom
+  // X-ETE-PHOTO-SOURCE property so an avatar can be re-cropped without
+  // re-uploading the original.
+  photoSources?: string[]
+  // Crop rectangle within each source, aligned by index. Stored as a
+  // custom X-ETE-PHOTO-CROP property so reopening the cropper starts
+  // from the saved framing instead of resetting a no-op edit.
+  photoCrops?: VCardPhotoCrop[]
   // Normalised (lowercased) vCard KIND — 'group' for a group card
   // (KIND:group or Apple's X-ADDRESSBOOKSERVER-KIND:group), else the
   // stated kind ('individual'/'org'/'location') or undefined. Used to
